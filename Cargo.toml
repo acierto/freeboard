@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/fake-agent", "app"]
+default-members = ["app"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2021"
+rust-version = "1.95"
+license = "MIT"
+publish = false
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

@@ -13,3 +13,10 @@ visual/reference-live/
 linux-evidence/*.AppImage
 linux-evidence/*.deb
 linux-evidence/*.log
+
+# Freeboard 2 workspace
+/target/
+/app/gen/
+/ui/dist/
+/ui/dist-fixture/
+/out/

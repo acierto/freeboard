@@ -29,23 +29,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - name: Configure git for fixture repositories
-        run: |
-          git config --global user.name "Freeboard CI"
-          git config --global user.email "ci@freeboard.invalid"
-          git config --global init.defaultBranch main
-      - name: Core library tests (fixtures and fake tools only)
-        working-directory: src-tauri
-        run: cargo test --no-default-features --locked
-      # The invariant tests that use fake executables are Unix-only
-      # (docs/safety-traceability.md), so the map is checked on macOS and Linux.
-      - name: Safety traceability report
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          sh scripts/safety-traceability.sh
+      - name: Core tests (a stand-in agent and temporary folders only)
+        run: cargo test -p freeboard-core --locked
 
   desktop:
     name: desktop build (${{ matrix.os }})
@@ -69,8 +54,6 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
       - name: Linux system dependencies (WebKitGTK, appindicator)
         if: runner.os == 'Linux'
         run: |
@@ -81,9 +64,12 @@ jobs:
         run: |
           npx tsc --noEmit
           npm run build
-      - name: Shell tests (desktop feature)
-        working-directory: src-tauri
-        run: cargo test --locked
+      - name: App lints and tests
+        shell: bash
+        run: |
+          rustup component add clippy
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test -p freeboard --locked
       - name: Unsigned installers
         # The bundler downloads WiX, NSIS and AppImage tools from GitHub; a
         # 503 or 504 there failed whole runs (2026-11-08). Retry the bundling,
@@ -103,19 +89,17 @@ jobs:
         with:
           name: installers-${{ matrix.os }}
           path: |
-            src-tauri/target/release/bundle/**/*.dmg
-            src-tauri/target/release/bundle/**/*.deb
-            src-tauri/target/release/bundle/**/*.AppImage
-            src-tauri/target/release/bundle/**/*.exe
-            src-tauri/target/release/bundle/**/*.msi
+            target/release/bundle/**/*.dmg
+            target/release/bundle/**/*.deb
+            target/release/bundle/**/*.AppImage
+            target/release/bundle/**/*.exe
+            target/release/bundle/**/*.msi
           retention-days: 14
           if-no-files-found: error
 
-  visual:
-    name: visual verification (browser)
-    # Baselines are rendered on macOS (decision 2026-11-04); Linux Chromium
-    # rasterizes text differently, so every comparison would differ there.
-    runs-on: macos-latest
+  ui:
+    name: interface (browser)
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -123,49 +107,26 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install chromium
-      - name: App stylesheet is the prototype's, byte for byte
-        run: npm run verify:styles
-      - name: Translations are complete and the backend text catalog is current
-        run: npm run verify:i18n
-      - name: Interface unit tests (Dinghy geometry and mood)
-        run: npm run test:ui
-      - name: Interface behaviour (keyboard, sheets, tray view, pile)
-        run: npm run verify:ui
-      - name: Accessibility (axe on every view, sheet and state, light and dark)
-        run: npm run verify:a11y
-      # Pixel baselines are specific to the machine that rendered them (text
-      # rasterization differs between OS versions), so CI compares the app
-      # with the prototype rendered on the same runner (decision 2026-11-05).
-      # Stored baselines are never updated here.
-      - name: Compare implementation screenshots with the prototype (same runner)
-        run: npm run verify:visual -- --live
-      - name: Visual tool self-test (must detect deliberate mismatches)
-        # Runs even when the comparison fails, so the self-test result is always evidence.
-        if: success() || failure()
-        run: npm run verify:visual:selftest -- --live
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
+      - name: Every state, theme, language and width, with accessibility rules
+        run: npm run verify:ui -- shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: visual-report
-          path: |
-            visual/report/
-            visual/actual/
-            visual/diff/
-            visual/baseline/
-            visual/reference-live/
-          retention-days: 90
-          if-no-files-found: error
+          name: interface-screenshots
+          path: shots/
+          retention-days: 14
 
   gate:
     name: milestone gate
-    needs: [core, desktop, visual]
+    needs: [core, desktop, ui]
     if: always()
     runs-on: ubuntu-22.04
     steps:
-      - name: All platform builds, tests and visual evidence must pass
+      - name: All platform builds, tests and interface checks must pass
         run: |
-          echo "core=${{ needs.core.result }} desktop=${{ needs.desktop.result }} visual=${{ needs.visual.result }}"
+          echo "core=${{ needs.core.result }} desktop=${{ needs.desktop.result }} ui=${{ needs.ui.result }}"
           test "${{ needs.core.result }}" = success
           test "${{ needs.desktop.result }}" = success
-          test "${{ needs.visual.result }}" = success
+          test "${{ needs.ui.result }}" = success

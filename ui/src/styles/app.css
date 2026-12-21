@@ -1,0 +1,83 @@
+/* What the real window needs on top of the prototype's styles. */
+html, body, #root { height: 100%; }
+body { background: var(--card); }
+button:disabled { opacity: .55; cursor: default; }
+.app { min-height: 100%; background: var(--card); }
+.tabs { position: sticky; top: 0; z-index: 9; background: var(--card); }
+.tab:focus-visible { outline-offset: -3px; }
+.view { max-width: 1120px; margin: 0 auto; }
+.view h2 { font-size: 26px; }
+.sw:focus-visible, .dd-btn:focus-visible, .runrow:focus-visible, .lastrun:focus-visible, .chips button:focus-visible, .chip:focus-visible, .links button:focus-visible, .cmd:focus-visible, .term:focus-visible, summary:focus-visible, pre:focus-visible, .ack input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row.between { justify-content: space-between; }
+.row.end { justify-content: flex-end; }
+.grow { flex: 1 1 220px; }
+.btn.slim { min-height: 36px; padding: 2px 12px; }
+
+.home > .dbar { grid-column: 1 / -1; margin-top: 26px; }
+.dbar .shell { border-radius: 14px; }
+.dbar .tick { position: absolute; top: -6px; bottom: -4px; width: 0; border-left: 2px dashed var(--ink); opacity: .8; }
+.dbar .tick span { position: absolute; top: -16px; left: 0; font: 500 12px/1 var(--mono); white-space: nowrap; }
+/* The two labels sit on either side of the bar, so they never collide. */
+.dbar .tick.r { top: -4px; bottom: -6px; }
+.dbar .tick.r span { top: auto; bottom: -16px; }
+.home { padding-bottom: 18px; }
+button.lastrun { width: 100%; text-align: start; background: transparent; cursor: pointer; }
+button.lastrun:hover { border-color: var(--accent); }
+.lastrun .big { font: 600 24px var(--display); color: var(--good); }
+
+.trig .nm input, .target input { font: 600 16px var(--mono); }
+.target { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.target input { width: 72px; min-height: 36px; border: 2px solid var(--line); border-radius: 8px; padding: 2px 6px; background: var(--card); }
+.note { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.note .path { flex: 1 1 180px; min-height: 36px; border: 2px solid var(--line); border-radius: 10px; padding: 2px 10px; background: var(--card); color: var(--ink); font: 400 14px var(--mono); }
+.pr { width: calc(100% - 24px); }
+.cmd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.agents { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+.editor { border: 2px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; }
+.editor:focus-within { border-color: var(--accent); }
+.editor .cm-editor { height: 340px; outline: none; }
+.editor .cm-scroller { font: 400 15px/1.6 var(--mono); padding: 10px 8px; }
+.editor .cm-content { caret-color: var(--ink); }
+.editor .cm-cursor { border-left-color: var(--ink); }
+.editor .cm-selectionBackground { background: color-mix(in srgb, var(--accent) 30%, transparent) !important; }
+.pv { background: var(--soft); color: var(--accent); border-radius: 5px; padding: 1px 2px; }
+.pv.no { background: none; color: inherit; text-decoration: underline wavy var(--warn); }
+
+.chart .ct { font: 600 12px var(--body); fill: var(--muted); }
+.chart .ct.mono { font: 500 12px var(--mono); }
+.runrow:disabled { opacity: 1; }
+.runrow:disabled:hover { border-color: var(--line); }
+.foot { margin-top: 10px; }
+.old { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.old li { display: flex; justify-content: space-between; gap: 10px; }
+
+.dlg { overscroll-behavior: contain; }
+.dlg:focus { outline: none; }
+.dlg .consent { color: var(--ink); overflow-wrap: anywhere; }
+.term { flex: 0 0 auto; height: min(300px, 40vh); overscroll-behavior: contain; }
+.term > div { content-visibility: auto; contain-intrinsic-block-size: auto 22px; overflow-wrap: anywhere; }
+.term > .c, .term > .d { margin-top: 4px; }
+
+.chip { border: 2px solid var(--line); border-radius: 99px; background: transparent; padding: 2px 10px; font: 700 13px/1.6 var(--body); color: var(--muted); cursor: pointer; align-self: center; }
+.chip.new { border-color: var(--accent); color: var(--accent); }
+.gl .chip { align-self: flex-start; min-height: 36px; }
+
+/* The popover: a transparent window around one card. */
+.popover, .popover body { background: transparent; overflow: hidden; }
+.popover #root { padding: 6px 16px 24px; }
+.popover .pop { position: static; width: 100%; max-height: none; box-shadow: 0 8px 20px rgba(10, 30, 50, .25); }
+.pop .alert.plain { background: var(--soft); }
+.pop .alert.g { background: color-mix(in srgb, var(--good) 14%, var(--card)); }
+.pop .links { gap: 10px; }
+.pop .gb .small { font-family: var(--body); }
+@media (max-width: 480px) { .view { padding: 14px; } .cat { grid-template-columns: 96px minmax(0, 1fr) 72px; } }
+
+/* Contrast (WCAG AA) where the prototype's own colours fall short. */
+.pticks small { opacity: 1; }
+.btn.danger { background: #c93030; border-color: #c93030; }
+@media (max-width: 560px) {
+  .tab { padding-inline: 12px; }
+  .trig .seg { width: 100%; }
+  .trig .seg button { flex: 1 1 auto; padding-inline: 6px; }
+}

@@ -1,7 +1,7 @@
 """Generate the 1024x1024 source icon (status ring over the hull color).
 
-Run: python3 scripts/make-icon.py src-tauri/icons/source.png
-then: npx tauri icon src-tauri/icons/source.png
+Run: python3 scripts/make-icon.py app/icons/source.png
+then: npx tauri icon app/icons/source.png
 """
 import math, struct, sys, zlib
 

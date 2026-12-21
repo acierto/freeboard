@@ -1,27 +1,24 @@
 {
   "name": "freeboard",
   "private": true,
-  "version": "1.8.1",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "build:visual": "vite build --mode visual",
-    "typecheck": "tsc --noEmit",
+    "dev": "vite ui",
+    "build": "tsc --noEmit && vite build ui",
+    "build:fixture": "vite build ui --mode fixture --outDir dist-fixture",
     "tauri": "tauri",
-    "verify:visual": "node scripts/visual/sync-styles.mjs --check && vite build && vite build --mode visual && node scripts/visual/verify.mjs",
-    "verify:visual:baseline": "vite build --mode visual && node scripts/visual/baseline.mjs",
-    "verify:visual:selftest": "npm run build:visual && node scripts/visual/selftest.mjs",
-    "verify:a11y": "vite build --mode visual && node scripts/a11y/check.mjs",
-    "verify:styles": "node scripts/visual/sync-styles.mjs --check",
-    "test:ui": "node --test 'tests/ui/*.test.ts'",
-    "verify:i18n": "node scripts/i18n/extract-backend.mjs --check && node scripts/i18n/check.mjs",
-    "verify:ui": "vite build --mode visual && node scripts/ui/check.mjs"
+    "test:ui": "node --test 'ui/tests/*.test.ts'",
+    "verify:ui": "npm run build:fixture && node scripts/ui/check.mjs"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.12.4",
+    "@codemirror/commands": "^6.8.0",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.36.0",
+    "@tauri-apps/api": "2.13.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
@@ -29,12 +26,11 @@
     "@fontsource/fredoka": "5.3.0",
     "@fontsource/nunito": "5.3.0",
     "@playwright/test": "1.64.1",
-    "@tauri-apps/cli": "2.12.4",
+    "@tauri-apps/cli": "2.13.1",
+    "@types/node": "^24.19.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.2.1",
-    "pixelmatch": "8.0.0",
-    "pngjs": "7.0.0",
     "typescript": "6.0.3",
     "vite": "8.3.5"
   },

@@ -1,5 +1,23 @@
 # Decisions
 
+## 2026-12-20 — Version 2
+
+The [technical design](reference/freeboard-v2-design.md) and [prototype](reference/freeboard-v2-prototype.html) replace version 1's scanner with a coding agent. Where the build differs from them:
+
+- **The default prompt says what the target means.** "Free at least {target}" can be read as an amount to delete. It now says to bring free space *up to* the target.
+- **The "no output" stop covers only the time before the first output**, and only agents that report as they go. A long deletion is silent, and stopping it half-way helps nobody.
+- **Stopping also finds descendants**, not only the process group: agents start their shells in sessions of their own.
+- **A failed run is never repeated automatically.** The dot stays with a note. Repeating would spend money on the same failure.
+- **Permission belongs to an agent and its exact flag or command**, not to an app version. A changed command is a new question; an update is not.
+- **Questions always notify.** The notification switch covers a run's start and end only.
+- **Codex gets `--skip-git-repo-check`**, because it refuses to work in a home folder otherwise.
+- **The core owns the orchestrator**, so all of it is tested without a window.
+- **The tray icon is drawn by the app** from the state instead of shipped as many image files.
+- **From version 1:** lines become percentages, folders you excluded become protected paths, and the free-space history is kept. Its database is only read.
+- **macOS builds are signed on the maintainer's Mac**, not in CI, so the certificate's key is in one place.
+
+# Version 1
+
 Product and implementation decisions, with date and reason (source instruction 5). Sources: `docs/reference/FREEBOARD_SPEC.md` (behavior and safety) and `docs/reference/freeboard-prototype.html` (appearance). Safety invariants win over feature requirements and prototype behavior.
 
 ## 2026-11-04 — Foundation

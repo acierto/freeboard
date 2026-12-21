@@ -1,0 +1,36 @@
+import { Yolo } from "../components/controls";
+import { oldGain, RunsChart } from "../components/gauges";
+import { useI18n } from "../i18n";
+import { openDialog, useCore } from "../store";
+
+export function RunsView() {
+  const core = useCore();
+  const { t, when, gain, gb, dur, exit } = useI18n();
+  const now = Date.now() / 1000;
+  const cls = (g: number) => `gain${g < 5e8 ? " zero" : ""}`;
+  return (
+    <>
+      <RunsChart core={core} />
+      <div className="runs">
+        {core.runs.map((r) => {
+          const g = (r.freeAfter ?? r.freeBefore) - r.freeBefore;
+          const old = r.startedAt < now - 30 * 86400;
+          return (
+            <button className="runrow" key={r.id} disabled={old} onClick={() => openDialog({ kind: "run", id: r.id })}>
+              <span><b>{when(r.startedAt)}</b><br /><span className="small muted">{t(`why.${r.reason}`)}</span></span>
+              <span className={cls(g)}>{r.freeAfter === null ? "" : gain(g)}</span>
+              <span className="meta"><Yolo />{[r.agentName, r.freeAfter !== null && `${gb(r.freeBefore)} → ${gb(r.freeAfter)}`, r.endedAt && dur(r.endedAt - r.startedAt), exit(r.exit)].filter(Boolean).join(" · ")}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="small muted foot">{t(core.runs.length ? "runs.kept" : "runs.none")}</p>
+      {core.oldRuns.length > 0 && (
+        <details className="prev">
+          <summary>{t("runs.before", { n: core.oldRuns.length })}</summary>
+          <ul className="old">{core.oldRuns.map((r, i) => <li key={i}><span>{when(r.at)}</span><b>{gain(oldGain(r))}</b></li>)}</ul>
+        </details>
+      )}
+    </>
+  );
+}

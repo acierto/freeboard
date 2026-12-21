@@ -4,7 +4,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const TARGET = 15 * 1000 * 1000;
-const dir = process.argv[2] ?? "src-tauri/target/release/bundle";
+const dir = process.argv[2] ?? "target/release/bundle";
 const exts = [".dmg", ".deb", ".AppImage", ".exe", ".msi"];
 const found = [];
 function walk(d) {

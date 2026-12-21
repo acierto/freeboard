@@ -1,5 +1,9 @@
 # Source references
 
+- `freeboard-v2-design.md`, `freeboard-v2-prototype.html`: version 2, supplied by the user in December 2026. Differences are in [decisions](../decisions.md).
+
+Everything below is about version 1.
+
 Replaced on 2026-11-06 with the rebuild sources supplied by the user (`freeboard-prototype.html` and `Freeboard Product and Implementation Specification.md`). The previous versions, which described the hull-gauge interface, remain in git history.
 
 On 2026-11-07 the user supplied a revised prototype (`Freeboard Prototype.html`) that changes only the Settings sheet; it replaced `freeboard-prototype.html` without the page wrapper the file was saved with.

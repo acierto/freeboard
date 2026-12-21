@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeboard 2 prototype</title>
+<meta name="claude:search" content="An interactive prototype of Freeboard 2, a desktop disk-space app that runs a coding agent such as Claude Code or Codex with a user-written cleanup prompt when free space drops below a threshold. You drag a free-space slider, watch the menu bar icon get a yellow or red dot, start or stop agent runs and edit the prompt and triggers. It looks like a toy harbor with a coral boat mascot above a macOS-style menu bar and app window.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;
+  --bg:#F1FAFB;--card:#FFFFFF;--soft:#E3F4F6;--ink:#1E3A52;--muted:#526B84;--line:#CDE3E8;
+  --accent:#0C7786;--accent-ink:#FFFFFF;--sky-a:#BCE9F7;--sky-b:#E9FAF6;--sun:#FFD76B;--star:0;--cloud:#FFFFFF;
+  --sea-a:#5CCBDD;--sea-b:#2FA9C5;--hull:#FF8B7B;--hull-dark:#E96A5C;--cabin:#FFFFFF;--boat-ink:#23405A;
+  --good:#17805A;--warn:#B07A00;--crit:#D93A3A;--dot-y:#F5B400;--dot-r:#E5484D;--yolo:#C2334A;--yolo-bg:#FFE6EA;
+  --term:#0F1C31;--term-ink:#D7E6F5;--bar:rgba(246,250,252,.86);--bar-ink:#1B2B3A;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif;--body:"Nunito","Segoe UI",system-ui,sans-serif;--mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+  --bg:#0F1C31;--card:#172A47;--soft:#1F3558;--ink:#EAF2FF;--muted:#AFC0DA;--line:#2D4468;--accent:#72DCE9;--accent-ink:#082631;
+  --sky-a:#0E1A38;--sky-b:#233B6B;--sun:#F5EBC4;--star:1;--cloud:#33497A;--sea-a:#2B8BAA;--sea-b:#17607F;--cabin:#EAF2FF;
+  --good:#70DDAA;--warn:#F3C266;--crit:#FF8A8F;--yolo:#FF97A5;--yolo-bg:#4A2033;--term:#081221;--bar:rgba(23,36,58,.88);--bar-ink:#EAF2FF}}
+:root[data-theme=dark]{color-scheme:dark;
+  --bg:#0F1C31;--card:#172A47;--soft:#1F3558;--ink:#EAF2FF;--muted:#AFC0DA;--line:#2D4468;--accent:#72DCE9;--accent-ink:#082631;
+  --sky-a:#0E1A38;--sky-b:#233B6B;--sun:#F5EBC4;--star:1;--cloud:#33497A;--sea-a:#2B8BAA;--sea-b:#17607F;--cabin:#EAF2FF;
+  --good:#70DDAA;--warn:#F3C266;--crit:#FF8A8F;--yolo:#FF97A5;--yolo-bg:#4A2033;--term:#081221;--bar:rgba(23,36,58,.88);--bar-ink:#EAF2FF}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+p{margin:0}button,input,select,textarea{font:inherit;color:inherit}
+code,.mono{font-family:var(--mono);font-weight:400}code{overflow-wrap:anywhere}
+.wrap{max-width:1120px;margin:0 auto;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+.btn{min-height:44px;padding:8px 18px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:800;cursor:pointer}
+.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{background:var(--crit);border-color:var(--crit);color:#fff}.btn.ghost{background:transparent}
+.btn:focus-visible,.tab:focus-visible,.agent:focus-visible,.seg button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,.mb-icon:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px}
+.muted{color:var(--muted)}.small{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.yolo{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:99px;background:var(--yolo-bg);color:var(--yolo);font:700 13px/1.6 var(--body);white-space:nowrap}
+.yolo::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.intro{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:end}
+.intro h1{font-size:clamp(32px,5vw,48px)}
+.disk{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.disk .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.disk .top b{font:600 40px/1 var(--display)}
+.disk .pct{font:500 15px var(--mono);color:var(--muted)}
+.dbar{position:relative;height:54px;margin-top:18px}
+.dbar .shell{position:absolute;inset:0;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--soft) 0 6px,color-mix(in srgb,var(--line) 70%,var(--soft)) 6px 12px);border:2px solid var(--line)}
+.dbar .water{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,var(--sea-a),var(--sea-b));transition:width .25s}
+.dbar .water::after{content:"";position:absolute;right:-1px;top:0;bottom:0;width:3px;background:var(--boat-ink);opacity:.35}
+.dbar .zone{position:absolute;top:0;bottom:0;left:0}
+.dbar .zone.r{background:color-mix(in srgb,var(--dot-r) 30%,transparent)}
+.dbar .zone.y{background:color-mix(in srgb,var(--dot-y) 26%,transparent)}
+.dbar .mark{position:absolute;top:-20px;bottom:-4px;width:0;border-left:2px dashed var(--ink);opacity:.7}
+.dbar .mark span{position:absolute;top:-2px;left:5px;font:500 12px var(--mono);white-space:nowrap}
+.dbar .mark.up{top:-38px}.dbar:has(.mark.up){margin-top:36px}
+.dbar .used{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:500 13px var(--mono);color:var(--muted)}
+.dbar input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:ew-resize}
+.dbar input::-webkit-slider-runnable-track{background:transparent;height:100%}
+.dbar input::-moz-range-track{background:transparent}
+.dbar input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:62px;margin-top:-4px;border-radius:10px;background:var(--card);border:3px solid var(--boat-ink);box-shadow:0 4px 10px rgba(10,30,50,.25)}
+.dbar input::-moz-range-thumb{width:16px;height:56px;border-radius:10px;background:var(--card);border:3px solid var(--boat-ink)}
+.dbar input:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:14px}
+.day{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:4px}
+.sw{text-align:start;display:inline-flex;align-items:center;gap:10px;border:0;background:none;padding:0;font-weight:800;cursor:pointer;min-height:44px}
+.sw .k{width:50px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.sw .k::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw[aria-checked=true] .k{background:var(--accent)}.sw[aria-checked=true] .k::after{transform:translateX(20px)}
+.clockface{width:40px;height:40px;flex:none}
+.speed{display:inline-flex;gap:2px;font:500 13px var(--mono)}
+.speed button{min-width:38px;min-height:34px;border:0;border-radius:8px;background:transparent;cursor:pointer;color:var(--muted);font:inherit}
+.speed button[aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:700}
+@media(max-width:760px){.intro{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="intro">
+  <div>
+    <h1>Freeboard 2: you write the prompt, an agent does the cleanup</h1>
+    <p class="muted" style="margin-top:8px;max-width:62ch">When free space drops under a line, Freeboard runs Claude Code, Codex, Gemini or your own command with your prompt in YOLO mode. It can ask first with a yellow or red dot on the menu bar icon, or start right away.</p>
+  </div>
+  <div class="disk">
+    <div class="top"><span class="small muted">Macintosh HD · drag to change free space</span><span><b id="d-free"></b> <span class="small">GB free</span> <span class="pct" id="d-pct"></span></span></div>
+    <div class="dbar">
+      <div class="shell"><div class="zone y" id="z-y"></div><div class="zone r" id="z-r"></div><div class="water" id="d-water"></div><span class="used" id="d-used"></span></div>
+      <i class="mark" id="m-l"><span></span></i><i class="mark" id="m-c"><span></span></i>
+      <input id="free-sim" type="range" min="0.5" max="494" step="0.5" aria-label="Free space in GB">
+    </div>
+    <div class="day">
+      <button class="sw" id="play" role="switch" aria-checked="false"><span class="k"></span>Let the workday run</button>
+      <svg class="clockface" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="18" fill="var(--soft)" stroke="var(--line)" stroke-width="2"/><g stroke="var(--muted)" stroke-width="1.5"><path d="M0-15v3M15 0h-3M0 15v-3M-15 0h3"/></g><path id="hand-h" d="M0 0V-8" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/><path id="hand-m" d="M0 0V-13" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/><circle r="2" fill="var(--ink)"/></svg>
+      <span class="mono small" id="day-time"></span>
+      <span class="speed" role="group" aria-label="Speed"><button data-speed="1" aria-pressed="true">1×</button><button data-speed="3" aria-pressed="false">3×</button></span>
+    </div>
+  </div>
+</header>
+
+<style>
+.events{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:stretch}
+.ev{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:start;padding:12px;border-radius:18px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-height:118px;position:relative;overflow:hidden}
+.ev:hover{border-color:var(--hull);transform:translateY(-2px)}.ev{transition:transform .15s,border-color .15s}
+.ev svg{width:36px;height:36px}
+.ev b{font:600 15px/1.2 var(--display)}
+.ev .sz{margin-top:auto;font:500 14px var(--mono);color:var(--crit)}
+.ev.plus .sz{color:var(--good)}
+.ev.hit{animation:hit .5s}
+@keyframes hit{30%{transform:scale(.96)}}
+.evhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.evhead h2{font-size:22px}
+.evhead .dd{min-width:240px}
+.evhead .dd-list{left:auto;width:max(100%,300px)}
+.say{display:flex;gap:12px;align-items:center}
+.say svg{flex:none;width:58px;height:46px}
+.say p{position:relative;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px}
+.say p::before{content:"";position:absolute;left:-9px;top:50%;width:14px;height:14px;background:var(--card);border-left:2px solid var(--line);border-bottom:2px solid var(--line);transform:translateY(-50%) rotate(45deg)}
+@media(max-width:980px){.events{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.events{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section style="display:flex;flex-direction:column;gap:10px" aria-label="Things that eat disk space">
+  <div class="evhead"><h2>Fill up the disk</h2><div class="dd" id="edge" data-action="scenario" data-placeholder="Test an edge case" data-opts="noconsent:YOLO mode not allowed yet|missing:Agent not installed|cool:Last run was 2 hours ago|crit:Critical with Run right away|reset:Start over"></div></div>
+  <div class="events" id="events"></div>
+</section>
+<div class="say"><svg viewBox="-125 -120 265 190" aria-hidden="true"><path d="M-118 -6H134Q128 58 72 66H-78Q-112 58 -118 -6Z" fill="var(--hull)"/><rect x="-104" y="-82" width="94" height="78" rx="20" fill="var(--cabin)" stroke="var(--boat-ink)" stroke-width="8"/><circle cx="-74" cy="-44" r="8" fill="var(--boat-ink)"/><circle cx="-40" cy="-44" r="8" fill="var(--boat-ink)"/><path d="M-66 -26Q-57 -16 -48 -26" fill="none" stroke="var(--boat-ink)" stroke-width="7" stroke-linecap="round"/></svg><p id="guide" aria-live="polite"><span id="guide-t"></span></p></div>
+
+<style>
+.desk{border-radius:26px;border:2px solid var(--line);background:linear-gradient(180deg,var(--sky-a),var(--sky-b));position:relative}
+.mbar{border-radius:24px 24px 0 0;display:flex;align-items:center;justify-content:flex-end;gap:16px;height:34px;padding-inline:16px;background:var(--bar);color:var(--bar-ink);font:700 14px var(--body);backdrop-filter:blur(8px)}
+.mbar .apple{margin-inline-end:auto;display:flex;gap:18px;align-items:center}
+.mbar .apple b{font-weight:800}
+@media(max-width:600px){.mbar .apple span{display:none}.mbar{gap:10px}}
+.mb-icon{position:relative;width:34px;height:26px;display:grid;place-items:center;border-radius:6px;border:0;background:transparent;cursor:pointer;color:var(--bar-ink)}
+.mb-icon[aria-expanded=true]{background:rgba(127,140,160,.28)}
+.mb-icon svg{width:22px;height:22px}
+.badge{position:absolute;top:1px;right:2px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bar);display:none}
+.badge.y{display:block;background:var(--dot-y)}.badge.r{display:block;background:var(--dot-r)}
+.badge.ok{display:block;background:var(--good);width:12px;height:12px;top:0;right:0}
+.ring{position:absolute;inset:1px 4px;border-radius:50%;border:2px solid transparent;border-top-color:var(--accent);display:none;animation:spin 1s linear infinite}
+.ring.on{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pop{position:absolute;top:40px;right:12px;max-height:calc(100vh - 60px);overflow:auto;width:min(360px,calc(100% - 24px));background:var(--card);border:2px solid var(--line);border-radius:18px;box-shadow:0 18px 40px rgba(10,30,50,.22);padding:16px;display:flex;flex-direction:column;gap:12px;z-index:5}
+.pop h3{font-size:20px}
+.pop .gb{font:600 34px/1 var(--display)}
+.pop .alert{border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.pop .alert.y{background:color-mix(in srgb,var(--dot-y) 18%,var(--card))}
+.pop .alert.r{background:color-mix(in srgb,var(--dot-r) 16%,var(--card))}
+.pop .btns{display:flex;gap:8px;flex-wrap:wrap}.pop .btns .btn{flex:1 1 auto;min-height:40px;padding:6px 12px}
+.pop hr{border:0;border-top:2px solid var(--line);margin:0;width:100%}
+.pop .links{display:flex;justify-content:space-between;font-size:14px}
+.pop .links button{border:0;background:none;color:var(--accent);font-weight:800;cursor:pointer;padding:6px 0}
+.scene{height:150px;position:relative}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{border-radius:0 0 24px 24px;display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:8px;align-items:stretch;padding:12px 16px;background:var(--card);border-top:2px solid var(--line)}
+.legend h3{font-size:15px;align-self:center;max-width:9em;margin-inline-end:6px}
+@media(max-width:760px){.legend{grid-template-columns:repeat(3,minmax(0,1fr))}.legend h3{grid-column:1/-1;max-width:none}}
+.lg{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:14px;border:0;background:transparent;cursor:pointer;font-size:13px;font-weight:700;text-align:center;line-height:1.25}
+.lg:hover{background:var(--soft)}
+.lg .mb-icon{width:52px;height:40px;border-radius:10px}.lg .mb-icon svg{width:30px;height:30px}.lg .badge{width:13px;height:13px;top:3px;right:6px}.lg .ring{inset:2px 8px}
+.lg small{display:block;font-weight:600;color:var(--muted)}
+.lg[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.lg .mb-icon{pointer-events:none;background:var(--bar)}
+</style>
+<section class="desk" aria-label="Menu bar preview">
+  <div class="mbar">
+    <span class="apple"><b>Terminal</b><span>File</span><span>Edit</span><span>View</span></span>
+    <span class="mono small" id="clock">Mon 21 Dec 09:41</span>
+    <button class="mb-icon" id="mb" aria-expanded="false" aria-label="Freeboard menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 13h18l-2.5 5.5h-13z"/><path d="M8 13V7.5h5.5L16 13"/><path d="M11 7.5V4.5"/></svg>
+      <span class="ring" id="mb-ring"></span><span class="badge" id="mb-badge"></span>
+    </button>
+  </div>
+  <div class="pop" id="pop" hidden></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <style>
+  .toasts{position:absolute;top:42px;right:12px;width:min(340px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;z-index:4}
+  .toast{background:var(--card);border:2px solid var(--line);border-radius:16px;box-shadow:0 12px 30px rgba(10,30,50,.2);padding:10px 12px;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 10px;align-items:start;animation:tin .3s ease-out}
+  .toast .ic{width:30px;height:30px;border-radius:8px;background:var(--hull);display:grid;place-items:center;color:#fff}
+  .toast .ic svg{width:20px;height:20px}
+  .toast b{font-size:14px}.toast p{font-size:13px;color:var(--muted);grid-column:2/4}
+  .toast .x{border:0;background:none;cursor:pointer;font-weight:800;color:var(--muted);min-width:32px;min-height:32px}
+  .toast .acts{grid-column:2/4;display:flex;gap:6px}.toast .acts button{min-height:34px;padding:2px 12px;border-radius:10px;border:2px solid var(--line);background:var(--soft);font-weight:800;font-size:13px;cursor:pointer}
+  @keyframes tin{from{transform:translateY(-8px);opacity:0}}
+  </style>
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 900 150" preserveAspectRatio="xMidYMax slice">
+      <g style="opacity:var(--star)" fill="#FFF3C4"><circle cx="90" cy="40" r="2"/><circle cx="300" cy="24" r="1.6"/><circle cx="520" cy="56" r="2"/><circle cx="700" cy="30" r="1.6"/></g>
+      <circle cx="120" cy="48" r="26" fill="var(--sun)"/>
+      <g fill="var(--cloud)"><ellipse cx="620" cy="60" rx="40" ry="13"/><ellipse cx="640" cy="50" rx="24" ry="14"/></g>
+      <path d="M0 112Q60 102 120 112T240 112T360 112T480 112T600 112T720 112T840 112T960 112V150H0Z" fill="var(--sea-a)"/>
+      <g id="mini-boat" transform="translate(380 106)">
+        <g transform="scale(.42)">
+          <path d="M-118 -6H134Q128 58 72 66H-78Q-112 58 -118 -6Z" fill="var(--hull)"/>
+          <path d="M-118 -6H134L131 8H-116Z" fill="var(--hull-dark)"/>
+          <rect x="-104" y="-82" width="94" height="78" rx="20" fill="var(--cabin)" stroke="var(--boat-ink)" stroke-width="5"/>
+          <path d="M-114 -74Q-58 -104 0 -74Z" fill="var(--hull)" stroke="var(--boat-ink)" stroke-width="5" stroke-linejoin="round"/>
+          <circle cx="-74" cy="-44" r="6" fill="var(--boat-ink)"/><circle cx="-40" cy="-44" r="6" fill="var(--boat-ink)"/>
+          <path id="mini-mouth" d="M-66 -26Q-57 -18 -48 -26" fill="none" stroke="var(--boat-ink)" stroke-width="5" stroke-linecap="round"/>
+        </g>
+      </g>
+      <path d="M0 122Q70 114 140 122T280 122T420 122T560 122T700 122T840 122T980 122V150H0Z" fill="var(--sea-b)" fill-opacity=".92"/>
+    </svg>
+  </div>
+  <div class="legend" id="legend" aria-label="Menu bar icon states, tap to preview"></div>
+</section>
+
+<style>
+.app{background:var(--card);border:2px solid var(--line);border-radius:26px;overflow:hidden}
+.titlebar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:2px solid var(--line);background:var(--soft)}
+.titlebar i{width:12px;height:12px;border-radius:50%;background:#FF5F57}.titlebar i+i{background:#FEBC2E}.titlebar i+i+i{background:#28C840}
+.titlebar span{margin-inline:auto;font:600 15px var(--display)}
+.tabs{display:flex;gap:4px;padding:10px 12px 0;border-bottom:2px solid var(--line);overflow-x:auto}
+.tab{min-height:44px;padding:8px 16px;border:0;border-radius:12px 12px 0 0;background:transparent;font-weight:800;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tab[aria-selected=true]{background:var(--soft);color:var(--ink)}
+.view{padding:20px}
+</style>
+<section class="app" aria-label="Freeboard window">
+  <div class="titlebar"><i></i><i></i><i></i><span>Freeboard</span></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-home" data-tab="home">Overview</button>
+    <button class="tab" role="tab" id="t-auto" data-tab="auto">Autopilot</button>
+    <button class="tab" role="tab" id="t-runs" data-tab="runs">Runs</button>
+  </div>
+
+<style>
+.home{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+.harbor{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,var(--sky-a),var(--sky-b));min-height:280px}
+.harbor svg{position:absolute;inset:0;width:100%;height:100%}
+.harbor .free{position:absolute;left:18px;top:14px}
+.harbor .free b{font:600 clamp(44px,7vw,64px)/1 var(--display)}
+.harbor .state{position:absolute;right:14px;top:16px;padding:4px 12px;border-radius:99px;font-weight:800;font-size:14px;background:var(--card)}
+.rules{display:flex;flex-direction:column;gap:14px}
+.rule{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:var(--soft)}
+.rule .dot{flex:none;width:14px;height:14px;border-radius:50%;margin-top:5px}
+.dot.y{background:var(--dot-y)}.dot.r{background:var(--dot-r)}
+.lastrun{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:14px;border:2px dashed var(--line);border-radius:16px}
+@media(max-width:760px){.home{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.harbor .state{top:auto;bottom:14px}}
+</style>
+  <div class="view" id="v-home" role="tabpanel" aria-labelledby="t-home">
+    <div class="home">
+      <div class="harbor">
+        <svg viewBox="0 0 520 280" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <g style="opacity:var(--star)" fill="#FFF3C4"><circle cx="60" cy="110" r="2"/><circle cx="330" cy="90" r="1.6"/><circle cx="460" cy="130" r="2"/></g>
+          <circle cx="440" cy="92" r="26" fill="var(--sun)"/>
+          <path id="hw-back" fill="var(--sea-a)"/>
+          <g id="hboat"><g transform="scale(.8)">
+            <path d="M-118 -6H134Q128 58 72 66H-78Q-112 58 -118 -6Z" fill="var(--hull)"/>
+            <path d="M-118 -6H134L131 8H-116Z" fill="var(--hull-dark)"/>
+            <rect x="-104" y="-82" width="94" height="78" rx="20" fill="var(--cabin)" stroke="var(--boat-ink)" stroke-width="3"/>
+            <path d="M-114 -74Q-58 -104 0 -74Z" fill="var(--hull)" stroke="var(--boat-ink)" stroke-width="3" stroke-linejoin="round"/>
+            <rect x="-34" y="-112" width="20" height="30" rx="5" fill="var(--hull-dark)" stroke="var(--boat-ink)" stroke-width="3"/>
+            <circle cx="-74" cy="-44" r="5" fill="var(--boat-ink)"/><circle cx="-40" cy="-44" r="5" fill="var(--boat-ink)"/>
+            <path id="h-mouth" fill="none" stroke="var(--boat-ink)" stroke-width="4" stroke-linecap="round"/>
+            <g id="h-bot" transform="translate(40 -22)"></g>
+          </g></g>
+          <path id="hw-front" fill="var(--sea-b)" fill-opacity=".92"/>
+        </svg>
+        <div class="free"><b id="h-free"></b> <span class="muted">GB free of 494</span></div>
+        <span class="state" id="h-state"></span>
+      </div>
+      <div class="rules">
+        <h2 style="font-size:26px" id="h-head"></h2>
+        <div class="rule"><span class="dot y"></span><p id="h-rule-low"></p></div>
+        <div class="rule"><span class="dot r"></span><p id="h-rule-crit"></p></div>
+        <div class="row"><button class="btn primary" id="h-run">Clean up now</button><button class="btn" data-go="auto">Edit autopilot</button></div>
+        <div class="lastrun" id="h-last"></div>
+      </div>
+    </div>
+  </div>
+
+<style>
+.auto{display:flex;flex-direction:column;gap:22px}
+.sec{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;padding-bottom:22px;border-bottom:2px solid var(--line)}
+.sec:last-child{border-bottom:0;padding-bottom:0}
+.sec>div:first-child h3{font-size:20px}.sec>div:first-child p{font-size:14px;margin-top:4px}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.agent{text-align:start;border:2px solid var(--line);border-radius:16px;padding:12px;background:var(--card);cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:88px}
+.agent[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.agent b{font:600 18px var(--display)}
+.agent .st{font-size:13px;font-weight:700}.st.ok{color:var(--good)}.st.no{color:var(--muted)}
+.cmd{margin-top:12px;background:var(--term);color:var(--term-ink);border-radius:14px;padding:12px 14px;font:400 14px/1.6 var(--mono);overflow-x:auto;white-space:pre}
+.cmd .flag{color:#FF97A5}
+.custom{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.custom input{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);font:400 16px var(--mono)}
+textarea{width:100%;min-height:260px;border:2px solid var(--line);border-radius:16px;padding:14px;background:var(--card);font:400 15px/1.6 var(--mono);resize:vertical}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-block:8px}
+.chips button{min-height:36px;border:2px solid var(--line);background:var(--soft);border-radius:99px;padding:2px 12px;font:400 14px var(--mono);cursor:pointer}
+details.prev{margin-top:10px;border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+details.prev summary{cursor:pointer;font-weight:800;min-height:28px}
+details.prev pre{white-space:pre-wrap;font:400 14px/1.55 var(--mono);margin:10px 0 0;max-height:320px;overflow:auto}
+.trig{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:14px;border-radius:16px;background:var(--soft);margin-bottom:10px}
+.trig .nm{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;font-weight:800}
+.trig .nm input{width:76px;min-height:40px;border:2px solid var(--line);border-radius:10px;padding:4px 8px;background:var(--card);font:600 16px var(--mono)}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{min-height:40px;padding:4px 12px;border:0;background:transparent;font-weight:800;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.trig .hint{grid-column:1/-1;font-size:14px;color:var(--muted)}
+.guards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.guards .gl:has(.sw){justify-content:center}
+.guards label,.guards .gl{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:14px;background:var(--soft);font-weight:800;font-size:14px}
+.dd{position:relative}
+.dd-btn{width:100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--card);font-weight:800;font-size:16px;cursor:pointer;text-align:start}
+.dd-btn::after{content:"";width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .15s}
+.dd-btn[aria-expanded=true]{border-color:var(--accent)}.dd-btn[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
+.dd-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:8;background:var(--card);border:2px solid var(--line);border-radius:14px;box-shadow:0 14px 30px rgba(10,30,50,.18);padding:6px;display:flex;flex-direction:column;gap:2px}
+.dd-list button{min-height:40px;border:0;border-radius:10px;background:transparent;text-align:start;padding:6px 10px 6px 32px;font-weight:700;cursor:pointer;position:relative}
+.dd-list button:hover,.dd-list button:focus-visible{background:var(--soft);outline:none}
+.dd-list button[aria-selected=true]{color:var(--accent);font-weight:800}
+.dd-list button[aria-selected=true]::before{content:"";position:absolute;left:12px;top:50%;width:6px;height:11px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-65%) rotate(45deg)}
+.unit{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-weight:800;font-size:14px}
+.trig .eq{font:400 13px var(--mono);color:var(--muted);font-weight:400}
+.plim{position:relative;padding:58px 12px 44px;margin-bottom:14px;background:var(--card);border:2px solid var(--line);border-radius:18px}
+.ptrack{position:relative;margin-inline:14px;height:22px;border-radius:99px;background:color-mix(in srgb,var(--good) 22%,var(--soft));overflow:hidden}
+.pz{position:absolute;left:0;top:0;bottom:0}.pz.y{background:color-mix(in srgb,var(--dot-y) 55%,var(--soft))}.pz.r{background:color-mix(in srgb,var(--dot-r) 60%,var(--soft))}
+.pf{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1px;background:var(--boat-ink)}
+.pr{position:absolute;left:12px;right:12px;top:55px;width:calc(100% - 24px);height:28px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;pointer-events:none}
+.pr::-webkit-slider-runnable-track{background:transparent;height:28px}
+.pr::-moz-range-track{background:transparent}
+.pr::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:28px;height:28px;border-radius:50%;border:3px solid var(--boat-ink);cursor:ew-resize;box-shadow:0 3px 8px rgba(10,30,50,.25)}
+.pr::-moz-range-thumb{pointer-events:auto;width:22px;height:22px;border-radius:50%;border:3px solid var(--boat-ink);cursor:ew-resize}
+.pr.y::-webkit-slider-thumb{background:var(--dot-y)}.pr.r::-webkit-slider-thumb{background:var(--dot-r)}
+.pr.y::-moz-range-thumb{background:var(--dot-y)}.pr.r::-moz-range-thumb{background:var(--dot-r)}
+.pr:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:99px}
+.plabs{position:absolute;left:26px;right:26px;top:6px;height:46px}
+.plab{position:absolute;font:500 12px var(--mono);white-space:nowrap;padding:1px 8px;border-radius:99px}
+.plab.y{background:color-mix(in srgb,var(--dot-y) 25%,var(--card))}.plab.r{background:color-mix(in srgb,var(--dot-r) 20%,var(--card));top:auto}
+.plab.r{top:24px}.plab.y{top:0}
+.pticks{position:absolute;left:26px;right:26px;bottom:6px;height:30px;font:500 12px var(--mono);color:var(--muted)}
+.pticks span{position:absolute;transform:translateX(-50%);text-align:center;line-height:1.15;white-space:nowrap}.pticks span:first-child{transform:none;text-align:start}.pticks span:last-child{transform:translateX(-100%);text-align:end}.pticks small{display:block;font-size:11px;opacity:.8}
+@media(max-width:560px){.pticks small{display:none}.plim{padding-bottom:30px}.pticks{height:16px}}
+.guards input[type=number]{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);font-size:16px}
+.guards .chk{flex-direction:row;align-items:center;gap:10px}
+.guards .chk input{width:22px;height:22px;accent-color:var(--accent)}
+.consent{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px;border-radius:16px;background:var(--yolo-bg)}
+@media(max-width:760px){.sec{grid-template-columns:minmax(0,1fr)}.trig{grid-template-columns:minmax(0,1fr)}}
+</style>
+  <div class="view" id="v-auto" role="tabpanel" aria-labelledby="t-auto" hidden>
+    <div class="auto">
+      <div class="sec">
+        <div><h3>Agent</h3><p class="muted">The command-line tool Freeboard starts. It runs in your home folder with your user's rights.</p></div>
+        <div>
+          <div class="agents" id="agents" role="radiogroup" aria-label="Agent"></div>
+          <div class="custom" id="custom-wrap" hidden><label for="custom-cmd" class="small">Your command. <code>{prompt_file}</code> is the path to the prompt.</label><input id="custom-cmd" value="aider --yes-always --message-file {prompt_file}"></div>
+          <div class="cmd" id="cmd" aria-label="Command Freeboard will run"></div>
+          <p class="small muted" style="margin-top:6px" id="cmd-note"></p>
+        </div>
+      </div>
+      <div class="sec">
+        <div><h3>Prompt</h3><p class="muted">What the agent is told. Freeboard fills in the values in curly brackets each run.</p></div>
+        <div>
+          <textarea id="prompt" spellcheck="false" aria-label="Cleanup prompt"></textarea>
+          <div class="chips" id="vars" aria-label="Insert a value"></div>
+          <div class="row"><button class="btn ghost" id="reset-prompt">Reset to default</button><span class="small muted">Target after a run: at least <input id="target" type="number" min="5" max="60" value="30" aria-label="Target free space in percent" style="width:64px;min-height:36px;border:2px solid var(--line);border-radius:8px;padding:2px 6px;background:var(--card);font:600 15px var(--mono)">% free <span id="target-gb"></span></span></div>
+          <details class="prev"><summary>What the agent receives right now</summary><pre id="rendered"></pre></details>
+        </div>
+      </div>
+      <div class="sec">
+        <div><h3>When to run</h3><p class="muted">Each line fires once as free space drops past it, and again only after it climbs 1% of the disk back above. New installs start at Low 20%, Critical 5%.</p></div>
+        <div id="trigs"></div>
+      </div>
+      <div class="sec">
+        <div><h3>Guardrails</h3><p class="muted">Limits Freeboard enforces, whatever the agent does.</p></div>
+        <div class="guards">
+          <div class="gl"><span id="g-time-l">Stop the agent after</span><div class="dd" id="g-time" data-key="limitMin" data-opts="10:10 minutes|20:20 minutes|30:30 minutes|45:45 minutes|60:1 hour"></div></div>
+          <div class="gl"><span id="g-cool-l">Wait between automatic runs</span><div class="dd" id="g-cool" data-key="coolH" data-opts="1:1 hour|2:2 hours|6:6 hours|12:12 hours|24:24 hours"></div></div>
+          <div class="gl"><button class="sw" role="switch" id="g-power" aria-checked="false"><span class="k"></span>Only run automatically on power</button></div>
+          <div class="gl"><button class="sw" role="switch" id="g-notify" aria-checked="true"><span class="k"></span>Notify when a run starts and ends</button></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div><h3>YOLO mode</h3><p class="muted">Required for any run.</p></div>
+        <div class="consent" id="consent-box"></div>
+      </div>
+    </div>
+  </div>
+
+<style>
+.runs{display:flex;flex-direction:column;gap:10px}
+.chart{margin:0 0 14px;padding:14px;border:2px solid var(--line);border-radius:18px;background:var(--card)}
+.chart figcaption{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.chart svg{width:100%;height:190px;display:block}
+.runrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px;border:2px solid var(--line);border-radius:16px;background:var(--card);text-align:start;cursor:pointer;width:100%}
+.runrow:hover{border-color:var(--accent)}
+.runrow b{font:600 18px var(--display)}
+.runrow .gain{font:600 22px var(--display);color:var(--good);text-align:end}
+.runrow .gain.zero{color:var(--muted)}
+.runrow .meta{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted)}
+</style>
+  <div class="view" id="v-runs" role="tabpanel" aria-labelledby="t-runs" hidden>
+    <figure class="chart"><figcaption><b>Free space, last 30 days</b><span class="small muted">Dots are runs. Each one lifted the waterline.</span></figcaption><svg id="chart" role="img" aria-label="Free space over the last 30 days with agent runs marked"></svg></figure>
+    <div class="runs" id="runs"></div>
+    <p class="small muted" style="margin-top:10px">Sample runs. Transcripts are kept for 30 days.</p>
+  </div>
+</section>
+
+<style>
+[hidden]{display:none!important}
+.ov{position:fixed;inset:0;background:rgba(8,20,36,.55);display:grid;place-items:center;padding:16px;z-index:20}
+.dlg{background:var(--card);border-radius:24px;border:2px solid var(--line);width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{font-size:28px}
+.dlg ul{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px}
+.dlg .ack{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--yolo-bg)}
+.dlg .ack input{width:22px;height:22px;margin-top:2px;accent-color:var(--yolo);flex:none}
+.term{background:var(--term);color:var(--term-ink);border-radius:16px;padding:14px;font:400 14px/1.6 var(--mono);height:300px;overflow:auto;white-space:pre-wrap}
+.term .c{color:#8FE3C0}.term .t{color:#A9C7FF}.term .d{color:#FFB4C0}.term .s{color:#7F95B5}
+.meter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.meter div{background:var(--soft);border-radius:14px;padding:10px 12px}
+.meter b{display:block;font:600 28px/1.1 var(--display)}
+.meter .up{color:var(--good)}
+@media(max-width:560px){.meter b{font-size:20px}}
+.cats{display:flex;flex-direction:column;gap:6px}
+.cat{display:grid;grid-template-columns:120px minmax(0,1fr) 72px;gap:10px;align-items:center;font-size:14px}
+.cat i{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--sea-a),var(--sea-b));transition:width .3s}
+.cat b{font:500 14px var(--mono);text-align:end}
+</style>
+<div class="ov" id="ov" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-h"></div></div>
+
+</div>
+
+<script>
+{
+const AGENTS=[
+ {id:'claude',name:'Claude Code',bin:'claude',ok:true,ver:'2.4.1',cmd:['claude','-p','--dangerously-skip-permissions','--output-format','stream-json','--verbose','"$PROMPT"'],flag:'--dangerously-skip-permissions'},
+ {id:'codex',name:'Codex',bin:'codex',ok:true,ver:'0.98.0',cmd:['codex','exec','--yolo','--json','"$PROMPT"'],flag:'--yolo'},
+ {id:'gemini',name:'Gemini CLI',bin:'gemini',ok:false,cmd:['gemini','--yolo','-p','"$PROMPT"'],flag:'--yolo'},
+ {id:'deepseek',name:'DeepSeek',bin:'opencode',ok:true,ver:'opencode 1.3',cmd:['opencode','run','-m','deepseek/deepseek-chat','"$PROMPT"'],flag:null,note:'Runs DeepSeek through OpenCode. Allow all tools in opencode.json for an unattended run.'},
+ {id:'custom',name:'Your command',bin:'',ok:true,cmd:null,flag:null}
+];
+const DEF_PROMPT=`My Mac's disk is nearly full: {free} free of {total}. Free at least {target} by removing things I can get back or don't need.
+
+Good places to look:
+- Docker: stopped containers, dangling images, build cache (docker system df first)
+- Package caches: npm, pnpm, yarn, pip, Homebrew, Cargo, Gradle, CocoaPods
+- Xcode DerivedData, old simulators, iOS DeviceSupport
+- node_modules, target/, .venv in projects untouched for 30+ days
+- git worktrees with no uncommitted changes (keep the branches)
+- Local AI models I haven't used in 30 days (Ollama, LM Studio, Hugging Face cache)
+
+Never touch: {protected}
+Never delete anything with uncommitted git changes. Never empty the Trash. Never use sudo.
+
+Biggest folders right now:
+{disk_snapshot}
+
+Work through the list, say what you removed and how much it freed. Stop when {free} reaches {target}.`;
+const IC={
+ docker:'<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 19h27c0 7-6 11-14 11S3 26 3 19z" fill="#5CCBDD" stroke="#1E3A52"/><g fill="#FFC867" stroke="#1E3A52"><rect x="7" y="13" width="5" height="5"/><rect x="12" y="13" width="5" height="5"/><rect x="17" y="13" width="5" height="5"/><rect x="12" y="8" width="5" height="5"/><rect x="17" y="8" width="5" height="5"/></g></svg>',
+ model:'<svg viewBox="0 0 36 36" fill="none" stroke="#1E3A52" stroke-width="2"><rect x="8" y="8" width="20" height="20" rx="4" fill="#CFC3F5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#fff"/><path d="M13 4v4M18 4v4M23 4v4M13 28v4M18 28v4M23 28v4M4 13h4M4 18h4M4 23h4M28 13h4M28 18h4M28 23h4"/></svg>',
+ xcode:'<svg viewBox="0 0 36 36" fill="none" stroke="#1E3A52" stroke-width="2" stroke-linejoin="round"><rect x="5" y="5" width="26" height="26" rx="7" fill="#A9D8F5"/><path d="M12 25l9-14M17 11l-5 0M21 11l3 5" stroke-linecap="round"/><path d="M19 22l6 4" stroke-width="3" stroke-linecap="round"/></svg>',
+ npm:'<svg viewBox="0 0 36 36" fill="none" stroke="#1E3A52" stroke-width="2" stroke-linejoin="round"><path d="M18 4l13 7v14l-13 7-13-7V11z" fill="#F7B9C8"/><path d="M5 11l13 7 13-7M18 18v14"/></svg>',
+ video:'<svg viewBox="0 0 36 36" fill="none" stroke="#1E3A52" stroke-width="2" stroke-linejoin="round"><rect x="3" y="9" width="22" height="18" rx="4" fill="#FFD79A"/><path d="M25 15l8-4v14l-8-4z" fill="#FFD79A"/><circle cx="10" cy="15" r="2" fill="#E96A5C" stroke="none"/></svg>',
+ trash:'<svg viewBox="0 0 36 36" fill="none" stroke="#1E3A52" stroke-width="2" stroke-linejoin="round"><path d="M8 11h20l-2 20H10z" fill="#C9EBA8"/><path d="M5 11h26M14 11V6h8v5M15 16v10M21 16v10" stroke-linecap="round"/></svg>'};
+const EVENTS=[
+ {ic:'docker',name:'docker compose build',gb:-14},
+ {ic:'model',name:'ollama pull llama3.3:70b',gb:-43},
+ {ic:'xcode',name:'Xcode archive',gb:-9},
+ {ic:'npm',name:'npm install in 3 repos',gb:-3.2},
+ {ic:'video',name:'4K screen recording',gb:-21},
+ {ic:'trash',name:'You empty the Trash',gb:6}];
+let tw=null;
+function tweenFree(d){
+  const from=S.free,to=Math.min(TOTAL,Math.max(0.5,+(S.free+d).toFixed(1))),t0=performance.now(),dur=matchMedia('(prefers-reduced-motion: reduce)').matches?0:650;
+  cancelAnimationFrame(tw);
+  const f=now=>{const k=dur?Math.min(1,(now-t0)/dur):1,e=1-(1-k)**3;setFree(+(from+(to-from)*e).toFixed(1));if(k<1)tw=requestAnimationFrame(f)};
+  tw=requestAnimationFrame(f);
+}
+const VARS=['{free}','{total}','{target}','{low}','{critical}','{disk_snapshot}','{protected}'];
+const SNAP=`  41.8 GB  ~/Library/Containers/com.docker.docker
+  18.2 GB  ~/Library/Developer/Xcode/DerivedData
+  12.6 GB  ~/.ollama/models
+   9.4 GB  ~/code/shop-api/.worktrees (5 worktrees)
+   7.1 GB  ~/Library/Caches/pnpm
+   5.3 GB  ~/.cargo/registry`;
+const PROTECTED='~/Documents, ~/Desktop, ~/Pictures, ~/.ssh, ~/code/*/.git';
+const RUN_LINES=[
+ ['s','Freeboard: started Claude Code in YOLO mode in /Users/maya'],
+ ['t','I\'ll start with Docker since it is the largest item.'],
+ ['c','$ docker system df'],
+ ['s','Images 38 (31 unused) 29.4GB · Build cache 9.8GB'],
+ ['c','$ docker builder prune -f'],
+ ['d','Total reclaimed space: 9.8GB',9.8,'Docker'],
+ ['c','$ docker image prune -a -f --filter "until=720h"'],
+ ['d','Total reclaimed space: 41.2GB',41.2,'Docker'],
+ ['t','Next, Xcode DerivedData. It is all regenerable.'],
+ ['c','$ rm -rf ~/Library/Developer/Xcode/DerivedData/*'],
+ ['d','removed 18.2 GB',18.2,'Xcode'],
+ ['c','$ pnpm store prune'],
+ ['d','Removed 4,812 packages, 7.1 GB',7.1,'Package caches'],
+ ['t','Ollama models not used in 30 days: llama3:70b, mixtral.'],
+ ['c','$ ollama rm llama3:70b mixtral:8x7b'],
+ ['d','deleted 12.6 GB',12.6,'AI models'],
+ ['t','Free space is now above the 30% target. Stopping here.'],
+ ['s','Done. Removed Docker build cache and old images, Xcode DerivedData, the pnpm store and two unused models.']
+];
+const TOTAL=494;
+const S={unit:'pct',lowPct:20,critPct:5,targetPct:30,get low(){return +(this.lowPct/100*TOTAL).toFixed(1)},get crit(){return +(this.critPct/100*TOTAL).toFixed(1)},get target(){return +(this.targetPct/100*TOTAL).toFixed(1)},free:140,clock:0,playing:false,speed:1,coolH:6,limitMin:20,onlyPower:false,onPower:true,notify:true,snoozeUntil:null,snoozeLine:null,lastRunAt:-9999,toasts:[],checking:false,lowMode:'ask',critMode:'run',agent:'claude',consent:false,
+ pending:null,armed:{low:true,crit:true},run:null,flash:false,popOpen:false,tab:'home',note:'',
+ runs:[
+  {id:3,when:'Fri 18 Dec, 08:12',agent:'Claude Code',why:'Critical, ran right away',before:22.1,after:151.0,dur:'7 min 40 s',exit:'Done'},
+  {id:2,when:'Tue 8 Dec, 17:03',agent:'Codex',why:'Low, you pressed Run now',before:94.3,after:162.8,dur:'5 min 12 s',exit:'Done'},
+  {id:1,when:'Mon 23 Nov, 11:20',agent:'Claude Code',why:'Clean up now',before:97.0,after:97.5,dur:'20 min',exit:'Stopped at time limit'}
+ ]};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gb=n=>n.toFixed(1)+' GB';
+const ag=()=>AGENTS.find(a=>a.id===S.agent);
+const modeName={ask:'Ask first',run:'Run right away',off:'Off'};
+
+function iconState(){
+  if(S.run&&!S.run.done) return 'running';
+  if(S.flash) return 'done';
+  if(S.pending) return S.pending;
+  return 'idle';
+}
+function paintIcon(btn,st){
+  btn.querySelector('.badge').className='badge'+(st==='low'?' y':st==='crit'?' r':st==='done'?' ok':'');
+  btn.querySelector('.ring').classList.toggle('on',st==='running');
+}
+const LEG=[['idle','All good','plain boat'],['low','Time to clean up','yellow dot'],['crit','Almost full','red dot'],['running','Agent working','spinning ring'],['done','Finished','green check']];
+function legend(){
+  const ic=$('mb').innerHTML;
+  $('legend').innerHTML='<h3>What the icon tells you</h3>'+LEG.map(([k,l,d])=>`<button class="lg" data-prev="${k}" aria-pressed="${iconState()===k}"><span class="mb-icon">${ic}</span><span>${l}<small>${d}</small></span></button>`).join('');
+  $('legend').querySelectorAll('.lg').forEach(b=>paintIcon(b.querySelector('.mb-icon'),b.dataset.prev));
+}
+
+function evaluate(prev){
+  const f=S.free;
+  if(f>S.low+TOTAL*.01) S.armed.low=true;
+  if(f>S.crit+TOTAL*.01) S.armed.crit=true;
+  if(S.run&&!S.run.done) return;
+  if(f<S.crit&&S.armed.crit&&prev>=S.crit){S.armed.crit=false;fire('crit');return}
+  if(f<S.low&&S.armed.low&&prev>=S.low){S.armed.low=false;fire('low')}
+  if(f>=S.low&&S.pending){S.pending=null;S.note=''}
+  if(f>=S.crit&&S.pending==='crit'&&f<S.low){S.pending='low'}
+}
+function fire(line){
+  const mode=line==='crit'?S.critMode:S.lowMode;
+  if(mode==='off') return;
+  const c=line==='crit',name=c?'Critical':'Low';
+  if(S.snoozeUntil!==null&&!c&&S.clock<S.snoozeUntil) return;
+  if(c){S.snoozeUntil=null;S.snoozeLine=null}
+  let why='';
+  if(mode==='run'){
+    if(!S.consent) why='YOLO mode isn\'t allowed yet, so I\'m asking instead.';
+    else if(!ag().ok) why=ag().name+' isn\'t installed, so nothing ran.';
+    else if(S.clock-S.lastRunAt<S.coolH*60) why='Last run was '+fmtAgo(S.clock-S.lastRunAt)+' ago, inside the '+S.coolH+' h wait, so I\'m asking instead.';
+    else if(S.onlyPower&&!S.onPower) why='On battery, so I\'m asking instead.';
+    else {startRun(name+', ran right away',true);return}
+  }
+  S.pending=line;S.note=why;
+  toast(c?'Almost out of space':'Time to clean up',gb(S.free)+' free. '+(why||ag().name+' will run your prompt in YOLO mode when you say so.'),true);
+}
+function fl(v){return S.unit==='pct'?(v/TOTAL*100).toFixed(v/TOTAL*100%1?1:0)+'% ('+v.toFixed(0)+' GB)':v.toFixed(1)+' GB'}
+function fmtAgo(m){return m<60?m+' min':Math.round(m/60)+' h'}
+function clockStr(m){const t=9*60+41+m,d=Math.floor(t/1440),h=Math.floor(t%1440/60),mm=t%60;return ['Mon 21','Tue 22','Wed 23','Thu 24'][Math.min(d,3)]+' Dec '+String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0')}
+let tid=0;
+function toast(title,body,acts){
+  if(!S.notify&&acts!=='force') return;
+  const id=++tid;S.toasts.unshift({id,title,body,acts:!!acts});S.toasts=S.toasts.slice(0,3);
+  setTimeout(()=>{S.toasts=S.toasts.filter(t=>t.id!==id);paintToasts()},9000);paintToasts();
+}
+let toastKey='';
+function paintToasts(){
+  const k=S.toasts.map(t=>t.id).join()+'|'+!!S.pending;if(k===toastKey)return;toastKey=k;
+  $('toasts').innerHTML=S.toasts.map(t=>`<div class="toast"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 13h18l-2.5 5.5h-13z"/><path d="M8 13V7.5h5.5L16 13"/></svg></span><b>Freeboard · ${esc(t.title)}</b><button class="x" data-toast="${t.id}" aria-label="Dismiss">×</button><p>${esc(t.body)}</p>${t.acts&&S.pending?'<div class="acts"><button data-act="run">Run now</button><button data-act="snooze">Snooze 1 h</button></div>':''}</div>`).join('');
+}
+
+function homeView(){
+  $('h-free').textContent=S.free.toFixed(1);
+  const st=iconState();
+  const map={idle:['Plenty of room','var(--good)'],low:['Low on space','var(--warn)'],crit:['Critical','var(--crit)'],running:['Cleaning up','var(--accent)'],done:['Cleaned up','var(--good)']};
+  const [t,c]=map[st]||map.idle;$('h-state').textContent=t;$('h-state').style.color=c;
+  $('h-head').textContent=S.run&&!S.run.done?ag().name+' is cleaning up':'Autopilot is on with '+ag().name;
+  const rl=(n,v0,m,v=(v0/TOTAL*100).toFixed(0)+'% free</b> ('+v0.toFixed(0)+' GB)<b>')=>m==='off'?`Under <b>${v}</b>: do nothing.`:m==='ask'?`Under <b>${v}</b>: show a ${n==='low'?'yellow':'red'} dot and ask before running.`:`Under <b>${v}</b>: run ${esc(ag().name)} right away${S.consent?'':' (asks until YOLO mode is allowed)'}.`;
+  $('h-rule-low').innerHTML=rl('low',S.low,S.lowMode);$('h-rule-crit').innerHTML=rl('crit',S.crit,S.critMode);
+  const r=S.runs[0];
+  $('h-last').innerHTML=`<div><b>Last run</b> <span class="yolo">YOLO</span><br><span class="small muted">${esc(r.when)} · ${esc(r.agent)} · ${esc(r.exit)}</span></div><b style="font:600 24px var(--display);color:var(--good)">+${(r.after-r.before).toFixed(1)} GB</b>`;
+  $('h-run').disabled=!!(S.run&&!S.run.done);$('h-run').textContent=S.run&&!S.run.done?'Running…':'Clean up now';
+  drawHarbor();
+}
+function wave(y,amp,ph,w,h){let d=`M0 ${y}`;for(let x=0;x<=w;x+=20)d+=` L${x} ${(y+Math.sin(x/38+ph)*amp).toFixed(1)}`;return d+` L${w} ${h} L0 ${h}Z`}
+let ph=0;
+function drawHarbor(){
+  const sink=Math.max(0,Math.min(1,1-S.free/(TOTAL*.4)));
+  const y=196+sink*22;
+  $('hw-back').setAttribute('d',wave(y-6,4,ph,520,280));
+  $('hw-front').setAttribute('d',wave(y+8,5,ph+1.4,520,280));
+  $('hboat').setAttribute('transform',`translate(250 ${y-4+Math.sin(ph*1.3)*2})`);
+  const st=iconState();
+  $('h-mouth').setAttribute('d',st==='crit'?'M-66 -22Q-57 -30 -48 -22':st==='low'?'M-66 -24H-48':'M-66 -26Q-57 -16 -48 -26');
+  $('mini-mouth').setAttribute('d',st==='crit'?'M-66 -22Q-57 -30 -48 -22':st==='low'?'M-66 -24H-48':'M-66 -26Q-57 -18 -48 -26');
+  $('h-bot').innerHTML=S.run&&!S.run.done?`<g transform="rotate(${(ph*60)%360})"><circle r="16" fill="none" stroke="var(--boat-ink)" stroke-width="4" stroke-dasharray="20 10"/></g><circle r="6" fill="var(--hull-dark)"/>`:'';
+}
+
+function pop(){
+  const p=$('pop');p.hidden=!S.popOpen;$('mb').setAttribute('aria-expanded',S.popOpen);
+  if(!S.popOpen) return;
+  const st=iconState();let body='';
+  if(S.run&&!S.run.done){
+    body=`<div class="alert" style="background:var(--soft)"><b>${esc(ag().name)} is cleaning up <span class="yolo">YOLO</span></b><span class="small">Freed so far <b>${gb(S.run.freed)}</b> · ${Math.floor(S.run.t/60)} min ${S.run.t%60} s of ${S.limitMin} min</span></div>
+    <div class="btns"><button class="btn" data-act="watch">Watch</button><button class="btn danger" data-act="stop">Stop</button></div>`;
+  }else if(S.pending){
+    const c=S.pending==='crit';
+    body=`<div class="alert ${c?'r':'y'}"><b>${c?'Almost out of space':'Time to clean up'}</b><span class="small">${gb(S.free)} free, under your ${c?'Critical':'Low'} line of ${fl(c?S.crit:S.low)}. ${S.note?esc(S.note):esc(ag().name)+' will run your prompt in YOLO mode.'}</span>
+    <div class="btns"><button class="btn primary" data-act="run">Run now</button><button class="btn" data-act="snooze">Snooze 1 h</button><button class="btn ghost" data-act="dismiss">Not now</button></div></div>`;
+  }else if(S.flash){
+    const r=S.runs[0];
+    body=`<div class="alert" style="background:color-mix(in srgb,var(--good) 14%,var(--card))"><b>Freed ${(r.after-r.before).toFixed(1)} GB</b><span class="small">${esc(r.agent)} finished in ${esc(r.dur)}.</span><div class="btns"><button class="btn" data-act="open-run" data-id="${r.id}">See what it did</button></div></div>`;
+  }else if(S.snoozeUntil!==null&&S.clock<S.snoozeUntil){
+    body=`<div class="alert" style="background:var(--soft)"><b>Snoozed until ${clockStr(S.snoozeUntil).slice(-5)}</b><span class="small">The yellow dot comes back then if space is still low. Critical still interrupts.</span><div class="btns"><button class="btn primary" data-act="run">Run now anyway</button><button class="btn" data-act="unsnooze">Cancel snooze</button></div></div>`;
+  }else{
+    body=`<p class="small muted">Autopilot: ${esc(ag().name)} · Low ${fl(S.low)} ${modeName[S.lowMode].toLowerCase()} · Critical ${fl(S.crit)} ${modeName[S.critMode].toLowerCase()}</p>
+    <div class="btns"><button class="btn primary" data-act="run">Clean up now</button></div>`;
+  }
+  p.innerHTML=`<div><span class="small muted">Macintosh HD · ${(S.free/TOTAL*100).toFixed(0)}% free</span><div class="gb">${gb(S.free)} <span class="small muted" style="font-family:var(--body)">free</span></div></div>${body}<hr><div class="links"><button data-act="open-app">Open Freeboard</button><button data-act="open-auto">Autopilot settings</button><span class="small muted" style="align-self:center">v2.0.0</span></div>`;
+}
+
+function agentsView(){
+  $('agents').innerHTML=AGENTS.map(a=>`<button class="agent" role="radio" aria-checked="${S.agent===a.id}" data-agent="${a.id}"><b>${a.name}</b><span class="st ${a.ok?'ok':'no'}">${a.id==='custom'?'Any CLI':a.ok?'Found · '+a.ver:'Not installed'}</span>${a.bin?`<code class="small muted">${a.bin}</code>`:''}</button>`).join('');
+  const a=ag();$('custom-wrap').hidden=a.id!=='custom';
+  const parts=a.cmd?a.cmd:$('custom-cmd').value.split(' ');
+  $('cmd').innerHTML='$ '+parts.map(p=>p===a.flag||/yolo|dangerous|--yes/.test(p)?`<span class="flag">${esc(p)}</span>`:esc(p)).join(' ');
+  $('cmd-note').innerHTML=!a.ok?`${a.name} isn't on your PATH. Install it with <code>npm i -g @google/gemini-cli</code>, then <button class="btn" data-act="check" style="min-height:36px;padding:2px 12px">${S.checking?'Checking…':'Check again'}</button> Freeboard never falls back to another agent.`:a.note?esc(a.note):a.flag?`The pink flag is YOLO mode: the agent won't ask before deleting.`:'Your command must not wait for input.';
+}
+function renderPrompt(){
+  return $('prompt').value.replaceAll('{free}',gb(S.free)).replaceAll('{total}','494 GB').replaceAll('{target}',gb(S.target)).replaceAll('{low}',gb(S.low)).replaceAll('{critical}',gb(S.crit)).replaceAll('{disk_snapshot}',SNAP).replaceAll('{protected}',PROTECTED);
+}
+let trigKey='';
+function shown(v){return S.unit==='pct'?+(v/TOTAL*100).toFixed(1):+v.toFixed(1)}
+function eqText(v){return S.unit==='pct'?`${v.toFixed(1)} GB`:`${(v/TOTAL*100).toFixed(1)}% of the disk`}
+function gauge(){
+  const L=S.lowPct,C=S.critPct,x=v=>v/50*100;
+  $('pz-r').style.width=x(C)+'%';$('pz-y').style.width=x(L)+'%';
+  $('pf').style.left=Math.min(100,x(S.free/TOTAL*100))+'%';$('pf').hidden=S.free/TOTAL*100>50;
+  if(document.activeElement!==$('rg-low'))$('rg-low').value=L;if(document.activeElement!==$('rg-crit'))$('rg-crit').value=C;
+  $('pl-low').style.left=x(L)+'%';$('pl-low').style.transform=`translateX(-${x(L)}%)`;$('pl-low').textContent=`Low ${L}% · ${S.low.toFixed(0)} GB`;
+  $('pl-crit').style.left=x(C)+'%';$('pl-crit').style.transform=`translateX(-${x(C)}%)`;$('pl-crit').textContent=`Critical ${C}% · ${S.crit.toFixed(0)} GB`;
+  ['low','crit'].forEach(k=>{if(document.activeElement!==$('th-'+k))$('th-'+k).value=shown(S[k]);$('eq-'+k).textContent=eqText(S[k])});
+}
+function trigView(){
+  const key=[S.unit,S.lowMode,S.critMode,S.consent,S.agent,S.coolH].join();
+  if(key===trigKey){gauge();return}
+  trigKey=key;
+  const u=S.unit==='pct'?'%':'GB';
+  const row=(k,label,v,m,color)=>`<div class="trig"><div class="nm"><span class="dot ${color}" style="width:14px;height:14px;border-radius:50%"></span>${label}: under <input type="number" id="th-${k}" value="${shown(v)}" min="${S.unit==='pct'?0.5:1}" max="${S.unit==='pct'?50:TOTAL/2}" step="${S.unit==='pct'?0.5:1}" aria-label="${label} line in ${u}"> ${u} <span class="eq" id="eq-${k}"></span></div>
+   <div class="seg" role="group" aria-label="${label} action">${['ask','run','off'].map(x=>`<button data-mode="${k}:${x}" aria-pressed="${m===x}">${modeName[x]}</button>`).join('')}</div>
+   <p class="hint">${m==='ask'?`Shows a ${color==='y'?'yellow':'red'} dot on the menu bar icon and one notification. Nothing runs until you press Run now.`:m==='run'?`Starts ${esc(ag().name)} at once and notifies you. ${S.consent?`Won't run again within ${S.coolH} h of the last run; then it asks.`:'Until YOLO mode is allowed below, this asks instead.'}`:'No dot, no run.'}</p></div>`;
+  $('trigs').innerHTML=`<div class="plim">
+    <div class="plabs"><span class="plab y" id="pl-low"></span><span class="plab r" id="pl-crit"></span></div>
+    <div class="ptrack"><div class="pz y" id="pz-y"></div><div class="pz r" id="pz-r"></div><i class="pf" id="pf" title="Free now"></i></div>
+    <input type="range" class="pr y" id="rg-low" min="0.5" max="50" step="0.5" aria-label="Low line, percent of disk free">
+    <input type="range" class="pr r" id="rg-crit" min="0.5" max="50" step="0.5" aria-label="Critical line, percent of disk free">
+    <div class="pticks">${[0,10,20,30,40,50].map(v=>`<span style="left:${v*2}%">${v}%<small>${(v/100*TOTAL).toFixed(0)} GB</small></span>`).join('')}</div>
+  </div>
+  <div class="unit" role="group" aria-label="Units">Show lines in <span class="seg"><button data-unit="pct" aria-pressed="${S.unit==='pct'}">% of disk</button><button data-unit="gb" aria-pressed="${S.unit==='gb'}">GB</button></span></div>`
+  +row('low','Low',S.low,S.lowMode,'y')+row('crit','Critical',S.crit,S.critMode,'r');
+  gauge();
+}
+function consentView(){
+  $('consent-box').innerHTML=S.consent?`<span class="yolo">YOLO allowed</span><span class="small" style="flex:1 1 220px">${esc(ag().name)} may delete files without asking. Allowed today at 09:40.</span><button class="btn" data-act="revoke">Turn off</button>`
+  :`<span class="small" style="flex:1 1 220px"><b>Not allowed yet.</b> Every run will be blocked until you read what YOLO mode means and allow it.</span><button class="btn primary" data-act="consent">Review and allow</button>`;
+}
+function runsView(){
+  $('runs').innerHTML=S.runs.map(r=>{const g=r.after-r.before;return `<button class="runrow" data-act="open-run" data-id="${r.id}"><span><b>${esc(r.when)}</b><br><span class="small muted">${esc(r.why)}</span></span><span class="gain ${g<1?'zero':''}">${g>=0?'+':''}${g.toFixed(1)} GB</span>
+  <span class="meta"><span class="yolo">YOLO</span>${esc(r.agent)} · ${gb(r.before)} → ${gb(r.after)} · ${esc(r.dur)} · ${esc(r.exit)}</span></button>`}).join('');
+}
+
+function drawChart(){
+  const svg=$('chart');if(!svg||$('v-runs').hidden)return;
+  const w=svg.clientWidth||600,h=190,pl=44,pr=10,pt=10,pb=24;
+  const pts=[];let v=33.5;const runsAt={8:[31,35],18:[19.1,32.9],27:[4.5,30.6]};
+  for(let d=0;d<=30;d++){if(runsAt[d]){pts.push([d,runsAt[d][0]]);v=runsAt[d][1];pts.push([d,v])}else{pts.push([d,v]);v-=.62+((d*7)%5)*.12}}
+  pts.push([30,S.free/TOTAL*100]);
+  const X=d=>pl+d/30*(w-pl-pr),Y=p=>pt+(1-p/40)*(h-pt-pb);
+  const line=pts.map((q,i)=>(i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(Math.min(40,q[1])).toFixed(1)).join(' ');
+  const band=(a,b,c)=>`<rect x="${pl}" y="${Y(b)}" width="${w-pl-pr}" height="${Y(a)-Y(b)}" fill="${c}"/>`;
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.innerHTML=band(0,S.critPct,'color-mix(in srgb,var(--dot-r) 18%,transparent)')+band(S.critPct,S.lowPct,'color-mix(in srgb,var(--dot-y) 18%,transparent)')
+   +[0,10,20,30,40].map(p=>`<text x="${pl-8}" y="${Y(p)+4}" text-anchor="end" font-size="12" fill="var(--muted)" font-family="DM Mono,monospace">${p}%</text><line x1="${pl}" x2="${w-pr}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)" stroke-dasharray="${p?'3 4':''}"/>`).join('')
+   +`<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>`
+   +Object.entries(runsAt).map(([d,[a,b]])=>`<line x1="${X(d)}" x2="${X(d)}" y1="${Y(a)}" y2="${Y(b)}" stroke="var(--good)" stroke-width="3"/><circle cx="${X(d)}" cy="${Y(b)}" r="5" fill="var(--good)" stroke="var(--card)" stroke-width="2"/>`).join('')
+   +`<circle cx="${X(30)}" cy="${Y(Math.min(40,S.free/TOTAL*100))}" r="5" fill="var(--hull)" stroke="var(--card)" stroke-width="2"/>`
+   +[['22 Nov',0],['6 Dec',14],['Today',30]].map(([l,d])=>`<text x="${X(d)}" y="${h-6}" text-anchor="${d?d===30?'end':'middle':'start'}" font-size="12" fill="var(--muted)" font-family="Nunito,sans-serif">${l}</text>`).join('');
+}
+const chartRO=new ResizeObserver(drawChart);
+function render(){
+  const pc=v=>(v/TOTAL*100);
+  if(document.activeElement!==$('free-sim'))$('free-sim').value=S.free;
+  $('d-free').textContent=S.free.toFixed(1);$('d-pct').textContent=pc(S.free).toFixed(0)+'%';
+  $('d-water').style.width=pc(S.free)+'%';$('z-y').style.width=pc(S.low)+'%';$('z-r').style.width=pc(S.crit)+'%';
+  $('d-used').textContent=(TOTAL-S.free).toFixed(0)+' GB used';
+  $('m-l').style.left=pc(S.low)+'%';$('m-l').firstChild.textContent='Low '+S.lowPct+'%';
+  $('m-c').style.left=pc(S.crit)+'%';$('m-c').firstChild.textContent='Crit '+S.critPct+'%';
+  const bw=$('free-sim').clientWidth||300,close=(S.low-S.crit)/TOTAL*bw<78;
+  $('m-c').classList.toggle('up',close);
+  $('clock').textContent=clockStr(S.clock);$('day-time').textContent=clockStr(S.clock).slice(-5);
+  const t=9*60+41+S.clock;$('hand-m').setAttribute('transform',`rotate(${t%60*6})`);$('hand-h').setAttribute('transform',`rotate(${(t/60%12)*30})`);
+  $('play').setAttribute('aria-checked',S.playing);
+  document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===S.speed));
+  $('guide-t').innerHTML=guideText();paintToasts();
+  if(!$('events').children.length)$('events').innerHTML=EVENTS.map((e,i)=>`<button class="ev${e.gb>0?' plus':''}" data-ev="${i}">${IC[e.ic]}<b>${esc(e.name)}</b><span class="sz">${e.gb>0?'+':'−'}${Math.abs(e.gb)} GB</span></button>`).join('');
+  paintIcon($('mb'),iconState());legend();
+  ['home','auto','runs'].forEach(t=>{$('v-'+t).hidden=S.tab!==t;$('t-'+t).setAttribute('aria-selected',S.tab===t)});
+  homeView();pop();agentsView();trigView();consentView();runsView();drawChart();
+  $('rendered').textContent=renderPrompt();
+  if(S.run&&$('run-dlg')) runDlg();
+}
+
+function openDlg(html){$('dlg').innerHTML=html;$('ov').hidden=false;const f=$('dlg').querySelector('button,input');f&&f.focus()}
+function closeDlg(){$('ov').hidden=true;$('dlg').innerHTML='';render()}
+function consentDlg(then){
+  openDlg(`<h2 id="dlg-h">Allow YOLO mode?</h2>
+  <p>Freeboard starts <b>${esc(ag().name)}</b> with <code>${esc(ag().flag||'its auto-approve setting')}</code>. That means:</p>
+  <ul><li>The agent runs commands and deletes files <b>without asking you first</b>, as your user, across your home folder.</li>
+  <li>Freeboard can't undo what it removes. Files are deleted, not moved to the Trash.</li>
+  <li>Your prompt is the main safety rule. Freeboard still enforces the time limit, one run at a time and the Stop button.</li>
+  <li>Runs may start while you're away, if a line is set to Run right away.</li></ul>
+  <label class="ack"><input type="checkbox" id="ack"><span>I understand the agent can delete files without asking, and I have backups of anything that matters.</span></label>
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn danger" id="allow" data-act="allow" disabled>Allow YOLO mode</button></div>`);
+  $('ack').addEventListener('change',e=>$('allow').disabled=!e.target.checked);
+  S._after=then||null;
+}
+
+let timer=null;
+function startRun(why,auto){
+  if(S.run&&!S.run.done) return;
+  if(!S.consent){consentDlg(()=>startRun(why));return}
+  if(!ag().ok){S.tab='auto';S.popOpen=false;render();toast('Can\'t run',ag().name+' isn\'t installed. Pick another agent or install it.','force');document.querySelector('.app').scrollIntoView({behavior:'smooth'});return}
+  S.pending=null;S.note='';S.snoozeUntil=null;S.lastRunAt=S.clock;
+  if(auto) toast('Running '+ag().name+' in YOLO mode','Free space hit your line. Open Freeboard to watch or stop it.');
+  S.run={why,before:S.free,freed:0,t:0,lines:[],i:0,done:false,stopped:false};
+  clearInterval(timer);timer=setInterval(step,900);render();
+}
+function step(){
+  const r=S.run;if(!r||r.done)return;
+  r.t+=Math.round(40+Math.random()*30);S.clock+=1;
+  if(r.t>=S.limitMin*60){finish('Stopped at time limit');return}
+  const L=RUN_LINES[r.i++];
+  if(L){r.lines.push(L);if(L[2]){r.freed+=L[2];const prev=S.free;S.free=Math.min(494,+(S.free+L[2]).toFixed(1));evaluate(prev)}}
+  if(r.i>=RUN_LINES.length) finish('Done');
+  render();
+}
+function finish(exit){
+  const r=S.run;clearInterval(timer);r.done=true;r.exit=exit;
+  const m=Math.floor(r.t/60),s=r.t%60;
+  toast(exit==='Done'?'Freed '+r.freed.toFixed(1)+' GB':'Run stopped',ag().name+' '+(exit==='Done'?'finished':exit.toLowerCase())+'. Tap to see what it removed.');
+  S.runs.unshift({id:Date.now(),when:clockStr(S.clock).replace(/^(\w+ \d+) Dec/,'$1 Dec,'),agent:ag().name,why:r.why,before:r.before,after:S.free,dur:`${m} min ${s} s`,exit,lines:r.lines.slice()});
+  S.flash=true;setTimeout(()=>{S.flash=false;render()},10000);
+  render();
+}
+function catBars(lines){
+  const c={};lines.forEach(l=>{if(l[3])c[l[3]]=(c[l[3]]||0)+l[2]});const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);if(!e.length)return'';const m=e[0][1];
+  return `<div class="cats">${e.map(([k,v])=>`<div class="cat"><span>${esc(k)}</span><i style="width:${(v/m*100).toFixed(0)}%"></i><b>${v.toFixed(1)} GB</b></div>`).join('')}</div>`;
+}
+function termHTML(lines){return lines.map(([k,t])=>`<span class="${k}">${esc(t)}</span>`).join('\n')}
+function runDlg(){
+  const r=S.run;
+  const html=`<div id="run-dlg" style="display:contents"><div class="row" style="justify-content:space-between"><h2 id="dlg-h">${r.done?(r.exit==='Done'?'Cleanup finished':'Run stopped'):esc(ag().name)+' is cleaning up'}</h2><span class="yolo">YOLO mode</span></div>
+  <p class="small muted">${esc(r.why)} · started with ${gb(r.before)} free · time limit ${S.limitMin} min · nothing here can be undone</p>
+  <div class="meter"><div><span class="small muted">Before</span><b>${gb(r.before)}</b></div><div><span class="small muted">Now</span><b>${gb(S.free)}</b></div><div><span class="small muted">Freed</span><b class="up">+${r.freed.toFixed(1)} GB</b></div></div>
+  ${catBars(r.lines)}<div class="term" id="term" aria-live="polite">${termHTML(r.lines)}${r.done?'':'\n<span class="s">▍</span>'}</div>
+  <div class="row" style="justify-content:flex-end">${r.done?`<button class="btn primary" data-act="close">Close</button>`:`<button class="btn" data-act="close">Hide</button><button class="btn danger" data-act="stop">Stop agent</button>`}</div></div>`;
+  $('dlg').innerHTML=html;$('ov').hidden=false;const t=$('term');t.scrollTop=t.scrollHeight;
+}
+function runDetail(id){
+  const r=S.runs.find(x=>x.id==id);if(!r)return;
+  const lines=r.lines||[['s',`Freeboard: started ${r.agent} in YOLO mode`],['t','Checking Docker and caches first.'],['c','$ docker system prune -f'],['d','Total reclaimed space: '+(r.after-r.before).toFixed(1)+'GB'],['s',r.exit]];
+  openDlg(`<div class="row" style="justify-content:space-between"><h2 id="dlg-h">${esc(r.when)}</h2><span class="yolo">YOLO mode</span></div>
+  <p class="small muted">${esc(r.agent)} · ${esc(r.why)} · ${esc(r.dur)} · ${esc(r.exit)}</p>
+  <div class="meter"><div><span class="small muted">Before</span><b>${gb(r.before)}</b></div><div><span class="small muted">After</span><b>${gb(r.after)}</b></div><div><span class="small muted">Freed</span><b class="up">+${(r.after-r.before).toFixed(1)} GB</b></div></div>
+  <div class="term">${termHTML(lines)}</div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="copy-log">Copy transcript</button><button class="btn primary" data-act="close">Close</button></div>`);
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b&&b.closest('.dd'))return;
+  if(!b){if(e.target.closest('.toast')){S.popOpen=true;S.toasts=[];render();return}if(S.popOpen&&!e.target.closest('#pop')){S.popOpen=false;render()}return}
+  if(b.id==='mb'){S.popOpen=!S.popOpen;if(S.popOpen)S.toasts=[];render();return}
+  if(b.dataset.tab){S.tab=b.dataset.tab;render();return}
+  if(b.dataset.go){S.tab=b.dataset.go;render();return}
+  if(b.dataset.prev){scenario({idle:'reset',low:'low',crit:'critask',running:'running',done:'done'}[b.dataset.prev]);return}
+  if(b.dataset.scen){scenario(b.dataset.scen);return}
+  if(b.dataset.unit){S.unit=b.dataset.unit;render();return}
+  if(b.dataset.speed){S.speed=+b.dataset.speed;render();return}
+  if(b.dataset.toast){S.toasts=S.toasts.filter(t=>t.id!=b.dataset.toast);paintToasts();return}
+  if(b.id==='play'){S.playing=!S.playing;if(S.playing&&S.free<S.crit+5){S.free=140;S.armed={low:true,crit:true};S.pending=null}render();return}
+  if(b.dataset.ev){const e=EVENTS[+b.dataset.ev];b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');tweenFree(e.gb);return}
+  if(b.dataset.agent){S.agent=b.dataset.agent;render();return}
+  if(b.dataset.mode){const [k,m]=b.dataset.mode.split(':');S[k==='low'?'lowMode':'critMode']=m;render();return}
+  const a=b.dataset.act;
+  if(b.closest('#vars')){const ta=$('prompt'),v=b.textContent,p=ta.selectionStart;ta.setRangeText(v,p,ta.selectionEnd,'end');ta.focus();render();return}
+  if(b.id==='h-run'){startRun('Clean up now');return}
+  if(b.id==='reset-prompt'){$('prompt').value=DEF_PROMPT;render();return}
+  switch(a){
+   case 'run':S.popOpen=false;startRun(S.pending?(S.pending==='crit'?'Critical':'Low')+', you pressed Run now':'Clean up now');break;
+   case 'snooze':S.snoozeLine=S.pending;S.pending=null;S.snoozeUntil=S.clock+60;S.popOpen=false;S.toasts=[];render();break;
+   case 'unsnooze':S.pending=S.snoozeLine||'low';S.snoozeUntil=null;render();break;
+   case 'check':S.checking=true;render();setTimeout(()=>{S.checking=false;AGENTS.find(x=>x.id==='gemini').ok=true;AGENTS.find(x=>x.id==='gemini').ver='0.31.0';render()},900);break;
+   case 'dismiss':S.pending=null;S.note='';S.toasts=[];S.popOpen=false;render();break;
+   case 'stop':if(S.run&&!S.run.done)finish('Stopped by you');break;
+   case 'watch':S.popOpen=false;render();runDlg();break;
+   case 'open-app':S.popOpen=false;S.tab='home';render();break;
+   case 'open-auto':S.popOpen=false;S.tab='auto';render();document.querySelector('.app').scrollIntoView({behavior:'smooth'});break;
+   case 'open-run':S.popOpen=false;render();runDetail(b.dataset.id);break;
+   case 'consent':consentDlg();break;
+   case 'allow':S.consent=true;{const f=S._after;S._after=null;closeDlg();f&&f()}break;
+   case 'revoke':S.consent=false;render();break;
+   case 'consent-run':S.popOpen=false;consentDlg(()=>startRun('You pressed Run now'));break;
+   case 'close':closeDlg();break;
+   case 'copy-log':{const t=$('dlg').querySelector('.term').textContent;navigator.clipboard?.writeText(t).then(()=>b.textContent='Copied',()=>b.textContent='Select the text to copy')}break;
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('ov').hidden)closeDlg();else if(S.popOpen){S.popOpen=false;render()}}});
+function toSl(gbv){return Math.round(Math.sqrt(Math.max(0,gbv)/TOTAL)*1000)}
+function fromSl(v){return Math.max(0.5,+((v/1000)**2*TOTAL).toFixed(1))}
+function setFree(v){const prev=S.free;S.free=Math.min(TOTAL,Math.max(0.5,v));evaluate(prev);render()}
+$('free-sim').addEventListener('input',e=>setFree(+e.target.value));
+$('g-power').addEventListener('click',()=>{S.onlyPower=!S.onlyPower;$('g-power').setAttribute('aria-checked',S.onlyPower);render()});
+$('g-notify').addEventListener('click',()=>{S.notify=!S.notify;$('g-notify').setAttribute('aria-checked',S.notify)});
+function scenario(k){
+  if(S.run&&!S.run.done&&k!=='running'){clearInterval(timer);S.run=null}
+  S.popOpen=false;S.toasts=[];S.pending=null;S.note='';S.snoozeUntil=null;S.flash=false;S.playing=false;$('ov').hidden||closeDlg();
+  AGENTS.find(x=>x.id==='gemini').ok=false;
+  if(S.prevAgent){S.agent=S.prevAgent;S.prevAgent=null}
+  S.armed={low:true,crit:true};S.lastRunAt=-9999;
+  if(k==='low'&&S.lowMode==='off')S.lowMode='ask';
+  if(k==='crit')S.critMode='run';
+  if(['noconsent','missing','cool'].includes(k)&&S.critMode==='off')S.critMode='run';
+  const drop=v=>{const p=S.free;S.free=v;evaluate(p)};
+  if(k==='reset'){S.free=140;S.consent=false}
+  if(k==='low'){S.consent=true;S.free=110;drop(91.6);S.popOpen=true}
+  if(k==='critask'){S.consent=true;S.critMode='ask';S.free=40;S.armed.low=false;drop(21.3);S.popOpen=true}
+  if(k==='crit'){S.consent=true;S.free=40;S.armed.low=false;drop(21.3);setTimeout(()=>{if(S.run&&!S.run.done)runDlg()},1200)}
+  if(k==='noconsent'){S.consent=false;S.free=40;S.armed.low=false;drop(21.3);S.popOpen=true}
+  if(k==='missing'){S.consent=true;S.prevAgent=S.agent;S.agent='gemini';S.free=40;S.armed.low=false;drop(21.3);S.popOpen=true}
+  if(k==='cool'){S.consent=true;S.lastRunAt=S.clock-120;S.free=40;S.armed.low=false;drop(21.3);S.popOpen=true}
+  if(k==='running'){S.consent=true;S.free=Math.min(S.free,90);startRun('Clean up now')}
+  if(k==='done'){S.consent=true;S.free=88;startRun('Clean up now');for(let i=0;i<RUN_LINES.length&&!S.run.done;i++)step()}
+  if(S.popOpen)S.toasts=[];
+  render();window.scrollTo({top:document.querySelector('.desk').offsetTop-8,behavior:'smooth'});
+}
+function guideText(){
+  if(S.run&&!S.run.done) return `<b>${esc(ag().name)} is running.</b> Click the menu bar icon and press Watch, or Stop it.`;
+  if(S.pending==='crit') return S.note?`<b>Red dot.</b> ${esc(S.note)} Click the boat icon in the menu bar.`:'<b>Red dot:</b> you\'re almost out of space. Click the boat icon in the menu bar.';
+  if(S.pending==='low') return '<b>Yellow dot:</b> time to clean up. Click the boat icon in the menu bar, or the notification.';
+  if(S.snoozeUntil!==null) return '<b>Snoozed for an hour.</b> Let the workday run to see it come back, or pull a big model to cross Critical.';
+  if(S.flash) return '<b>Done.</b> Open the Runs tab to read what the agent removed.';
+  if(S.playing) return 'Your disk is filling up as you work. Watch the menu bar icon.';
+  return '<b>Try it:</b> drag the disk bar, tap a card to fill the disk, or let the workday run and watch the menu bar icon.';
+}
+setInterval(()=>{
+  if(!S.playing) return;
+  S.clock+=10*S.speed;
+  if(S.snoozeUntil!==null&&S.clock>=S.snoozeUntil){const l=S.snoozeLine;S.snoozeUntil=null;S.snoozeLine=null;if(S.free<S.low){S.pending=S.free<S.crit?'crit':(l||'low');toast('Still low on space',gb(S.free)+' free. Snooze is over.',true)}}
+  if(!(S.run&&!S.run.done)){const prev=S.free;S.free=Math.max(0.5,+(S.free-(3+Math.random()*4)*S.speed).toFixed(1));evaluate(prev)}
+  if(S.free<=1){S.playing=false}
+  render();
+},700);
+$('prompt').addEventListener('input',()=>$('rendered').textContent=renderPrompt());
+$('custom-cmd').addEventListener('input',agentsView);
+$('target').addEventListener('input',e=>{S.targetPct=Math.min(60,Math.max(5,+e.target.value||30));$('target-gb').textContent='('+S.target.toFixed(0)+' GB)';$('rendered').textContent=renderPrompt()});
+$('target-gb').textContent='('+S.target.toFixed(0)+' GB)';
+function setLine(k,gbv){
+  let pc=Math.min(50,Math.max(0.5,+(gbv/TOTAL*100).toFixed(1)));
+  if(k==='low'){S.lowPct=pc;if(S.critPct>=pc)S.critPct=Math.max(0.5,+(pc/2).toFixed(1))}
+  else{S.critPct=pc;if(S.lowPct<=pc)S.lowPct=Math.min(50,+(pc*2).toFixed(1))}
+  const p=S.free;S.armed={low:S.free>S.low,crit:S.free>S.crit};if(S.pending&&S.free>=S.low){S.pending=null}
+  render();
+}
+document.addEventListener('input',e=>{const m=/^rg-(low|crit)$/.exec(e.target.id);if(m)setLine(m[1],+e.target.value/100*TOTAL)});
+document.addEventListener('change',e=>{const m=/^th-(low|crit)$/.exec(e.target.id);if(m){const v=+e.target.value;if(v>0)setLine(m[1],S.unit==='pct'?v/100*TOTAL:v);else render()}});
+/* custom dropdowns */
+function ddInit(dd){
+  const opts=dd.dataset.opts.split('|').map(o=>o.split(':'));
+  const lab=dd.dataset.action?dd.id+'-v':dd.id+'-l';
+  dd.innerHTML=`<button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="${lab} ${dd.id}-v"><span id="${dd.id}-v"></span></button><div class="dd-list" role="listbox" aria-labelledby="${lab}" hidden>${opts.map(([v,l])=>`<button type="button" role="option" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const btn=dd.querySelector('.dd-btn'),list=dd.querySelector('.dd-list'),items=[...list.children];
+  const sync=()=>{if(dd.dataset.action){$(dd.id+'-v').textContent=dd.dataset.placeholder;return}const cur=String(S[dd.dataset.key]);items.forEach(i=>i.setAttribute('aria-selected',i.dataset.v===cur));const o=opts.find(o=>o[0]===cur);$(dd.id+'-v').textContent=o?o[1]:cur};
+  const open=f=>{document.querySelectorAll('.dd-list').forEach(l=>{if(l!==list){l.hidden=true;l.previousElementSibling.setAttribute('aria-expanded','false')}});list.hidden=!f;btn.setAttribute('aria-expanded',f);if(f)(items.find(i=>i.getAttribute('aria-selected')==='true')||items[0]).focus()};
+  btn.addEventListener('click',e=>{e.stopPropagation();open(list.hidden)});
+  btn.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();open(true)}});
+  items.forEach((it,i)=>{
+    it.addEventListener('click',e=>{e.stopPropagation();open(false);btn.focus();if(dd.dataset.action){scenario(it.dataset.v);sync();return}S[dd.dataset.key]=+it.dataset.v;sync();render()});
+    it.addEventListener('keydown',e=>{
+      if(e.key==='ArrowDown'){e.preventDefault();items[Math.min(i+1,items.length-1)].focus()}
+      if(e.key==='ArrowUp'){e.preventDefault();items[Math.max(i-1,0)].focus()}
+      if(e.key==='Home'){e.preventDefault();items[0].focus()}
+      if(e.key==='End'){e.preventDefault();items[items.length-1].focus()}
+      if(e.key==='Escape'||e.key==='Tab'){e.stopPropagation();open(false);if(e.key==='Escape')btn.focus()}
+    });
+  });
+  dd.sync=sync;sync();
+}
+document.querySelectorAll('.dd').forEach(ddInit);
+chartRO.observe($('chart'));
+document.addEventListener('click',e=>{if(!e.target.closest('.dd'))document.querySelectorAll('.dd-list').forEach(l=>{if(!l.hidden){l.hidden=true;l.previousElementSibling.setAttribute('aria-expanded','false')}})});
+$('vars').innerHTML=VARS.map(v=>`<button type="button">${v}</button>`).join('');
+$('prompt').value=DEF_PROMPT;
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)(function loop(){ph+=0.05;drawHarbor();requestAnimationFrame(loop)})();
+render();
+}
+</script>
+</body>
+</html>
