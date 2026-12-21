@@ -82,6 +82,16 @@ jobs:
             sleep 30
           done
           exit 1
+      - name: The installed Windows app starts and shows its window
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: scripts/windows/smoke.ps1 (Get-Item target/release/bundle/nsis/*-setup.exe).FullName smoke
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Windows'
+        with:
+          name: windows-screenshot
+          path: smoke/
+          retention-days: 14
       - name: Installer size report
         shell: bash
         run: node scripts/perf/installer-size.mjs >> "$GITHUB_STEP_SUMMARY" || true
