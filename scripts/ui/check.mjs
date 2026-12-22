@@ -128,6 +128,9 @@ job("flow-protected", { quick: true }, async (p) => {
 });
 job("flow-reply", { quick: true }, async (p) => {
   await p.click("#h-last");
+  assert.equal(await p.locator("#last-words tbody tr").count(), 4);
+  const b = await p.locator("#reply-send").boundingBox();
+  assert.ok(b.y + b.height <= 820, "the reply box is in view");
   await p.fill("#reply", "No, keep the VM");
   await p.press("#reply", "Enter");
   await p.waitForSelector("#stop");

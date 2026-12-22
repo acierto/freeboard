@@ -3,6 +3,7 @@
 
 pub mod parse;
 pub mod presets;
+pub mod sessions;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};

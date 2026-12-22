@@ -84,6 +84,8 @@ enum Msg {
     Sample(Option<DiskSample>),
     Env(UserEnv, Vec<DetectedAgent>),
     Measured(String),
+    /// Runs whose conversation was found after all.
+    Found(Vec<(String, String, Option<String>)>),
     Prepared { id: String, env: UserEnv, snapshot: Option<String> },
     Out(String, Out, Option<DiskSample>),
 }
@@ -241,6 +243,7 @@ impl Core {
     async fn run(mut self, mut rx: mpsc::UnboundedReceiver<Msg>) {
         self.cfg.shell.autostart(self.settings.start_at_login);
         self.detect();
+        self.find_sessions();
         let mut tick = tokio::time::interval(Duration::from_secs(1).min(self.cfg.step));
         tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
@@ -286,6 +289,15 @@ impl Core {
                 self.snapshot = Some((Instant::now(), s));
                 self.measuring = false;
                 self.emit("snapshot:changed", json!({}));
+            }
+            Msg::Found(list) => {
+                for (id, session, words) in list {
+                    let Some(r) = self.runs.iter_mut().find(|r| r.id == id) else { continue };
+                    r.session = Some(session);
+                    r.last_words = r.last_words.take().or(words);
+                    self.cfg.store.save_run(r);
+                }
+                self.emit("runs:changed", json!({ "runs": self.runs }));
             }
             Msg::Prepared { id, env, snapshot } => self.prepared(&id, env, snapshot),
             Msg::Out(id, o, sample) => self.output(&id, o, sample),
@@ -395,6 +407,25 @@ impl Core {
             };
             let agents = agent::detect(&s, &env).await;
             let _ = tx.send(Msg::Env(env, agents));
+        });
+    }
+
+    /// So that runs without a conversation on record can be answered too.
+    fn find_sessions(&self) {
+        let runs: Vec<_> = self.runs.iter().filter(|r| r.session.is_none()).map(|r| (r.id.clone(), r.agent, r.started_at)).collect();
+        let (tx, store, home) = (self.tx.clone(), self.cfg.store.clone(), self.cfg.home.clone());
+        tokio::task::spawn_blocking(move || {
+            let found: Vec<_> = runs
+                .into_iter()
+                .filter_map(|(id, agent, at)| {
+                    let prompt = std::fs::read_to_string(store.run_dir(&id).join("prompt.md")).ok()?;
+                    let session = agent::sessions::find(&home, agent, &prompt, at)?;
+                    Some((id.clone(), session, last_words(&store.whole_transcript(&id))))
+                })
+                .collect();
+            if !found.is_empty() {
+                let _ = tx.send(Msg::Found(found));
+            }
         });
     }
 
@@ -728,7 +759,7 @@ impl Core {
         r.rec.ended_at = Some(watcher::now());
         (r.rec.exit, r.rec.code, r.rec.error, r.rec.categories) = (Some(exit), code, error, r.tally.get().clone());
         (r.rec.pid, r.rec.pid_started) = (None, None);
-        r.rec.last_words = r.lines.iter().rfind(|l| l.kind == LineKind::Say).map(|l| l.text.trim().chars().take(4000).collect());
+        r.rec.last_words = last_words(&r.lines);
         self.cfg.store.save_run(&r.rec);
         tracing::info!("run {} ended: {exit:?} after {:?}", r.rec.id, r.begun.elapsed());
         self.runs.insert(0, r.rec.clone());
@@ -783,6 +814,10 @@ impl Core {
             "version": self.cfg.app_version, "os": std::env::consts::OS, "elevated": self.cfg.elevated,
         })
     }
+}
+
+fn last_words(lines: &[TranscriptLine]) -> Option<String> {
+    lines.iter().rfind(|l| l.kind == LineKind::Say).map(|l| l.text.trim().chars().take(4000).collect())
 }
 
 fn freed(r: &RunRecord) -> i64 {

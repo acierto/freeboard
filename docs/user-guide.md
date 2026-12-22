@@ -46,7 +46,7 @@ The icon shows a turning ring. **Watch** opens the live transcript. **Stop agent
 
 **Hide** only closes the window; open the run again with **Watch**, or on the **Runs** page. Finished runs stay there for 30 days.
 
-An agent that asks a question ends its run. Open the run: its last message is shown under the transcript, with a box for your answer. Claude Code and Codex continue the same conversation as a new run, in YOLO mode. The other agents cannot do that from the command line, and neither can runs from Freeboard 2.0.0.
+An agent that asks a question ends its run. Open the run: its last message is shown under the transcript, with a box for your answer. Claude Code and Codex continue the same conversation as a new run, in YOLO mode. The other agents cannot do that from the command line. Runs from Freeboard 2.0.0 can be answered too, as long as the agent still has the conversation.
 
 A run that fails, waits for a login or hits the time limit is never repeated automatically. The dot stays, with a note, if space is still low.
 

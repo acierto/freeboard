@@ -89,12 +89,15 @@ button.lastrun:hover { border-color: var(--accent); }
 .runrow .meta .open { margin-inline-start: auto; }
 .dlg.big { width: 100%; height: calc(100vh - 32px); }
 .dlg.big > * { flex: none; }
-.dlg.big > .term { flex: 1 0 160px; height: auto; }
+.dlg.big > .term { flex: 1 1 110px; min-height: 110px; height: auto; }
+.dlg.big > .words { flex: 0 1 auto; min-height: 90px; }
 .reply { display: flex; flex-direction: column; gap: 6px; }
 .reply .row { flex-wrap: nowrap; align-items: stretch; }
 .reply textarea { flex: 1 1 auto; min-width: 0; resize: vertical; min-height: 0; height: 60px; border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--card); color: var(--ink); font: inherit; }
 .reply textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .reply .warn { margin: 0; }
-.words { max-height: 26vh; overflow: auto; padding: 10px 12px; border-radius: 14px; background: var(--soft); }
+.words table { border-collapse: collapse; font-size: 14px; margin: 6px 0; }
+.words th, .words td { text-align: start; vertical-align: top; padding: 3px 14px 3px 0; border-bottom: 1px solid var(--line); overflow-wrap: break-word; }
+.words { max-height: 30vh; overflow: auto; padding: 10px 12px; border-radius: 14px; background: var(--soft); }
 .words p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .words:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

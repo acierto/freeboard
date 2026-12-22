@@ -312,3 +312,28 @@ say {"type":"assistant","message":{"content":[{"type":"text","text":"Delete the 
     app.allow().await;
     assert_eq!(reply("hi").await, Err("other_agent".into()), "another agent does not know the conversation");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_of_2_0_0_can_be_answered_too() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().to_path_buf();
+    let name: String = home.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    let id = "0".repeat(26);
+    let run = home.join("data/runs").join(&id);
+    std::fs::create_dir_all(&run).unwrap();
+    std::fs::create_dir_all(home.join(".claude/projects").join(&name)).unwrap();
+    let now = freeboard_core::watcher::now();
+    let rec = json!({ "v": 1, "id": id, "agent": "claude", "agentName": "Claude Code", "reason": "manual", "startedAt": now, "endedAt": now, "freeBefore": 1, "freeAfter": 2, "total": 3, "exit": "done", "code": 0 });
+    std::fs::write(run.join("run.json"), rec.to_string()).unwrap();
+    std::fs::write(run.join("prompt.md"), "Free 5 GB").unwrap();
+    std::fs::write(run.join("transcript.jsonl"), "{\"t\":1,\"kind\":\"say\",\"text\":\"Delete the VM?\"}\n{\"t\":2,\"kind\":\"info\",\"text\":\"x\"}\n").unwrap();
+    std::fs::write(home.join(".claude/projects").join(&name).join("conv-1.jsonl"), json!({ "type": "user", "message": { "content": "Free 5 GB" } }).to_string()).unwrap();
+    let app = App::at(dir, json!({ "agentPaths": { "claude": fake_agent() }, "autopilot": { "agent": "claude" } }));
+    let s = app.until("the conversation", |s| s["runs"][0]["session"] == "conv-1").await;
+    assert_eq!(s["runs"][0]["lastWords"], "Delete the VM?");
+    app.until("detection", |s| s["checking"] == false).await;
+    app.allow().await;
+    app.o.call(Cmd::Reply { id: id.clone(), text: "args\nsay No".into() }).await.unwrap();
+    let r = app.until("the reply", |s| s["run"].is_null() && s["runs"].as_array().unwrap().len() == 2).await["runs"][0].clone();
+    assert!(app.text(&r).await.contains("--resume conv-1 --"));
+}

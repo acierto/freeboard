@@ -202,6 +202,10 @@ impl Store {
         });
     }
 
+    pub fn whole_transcript(&self, id: &str) -> Vec<TranscriptLine> {
+        std::fs::read_to_string(self.run_dir(id).join("transcript.jsonl")).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
+    }
+
     /// One page of a transcript, and whether there is more.
     pub fn transcript(&self, id: &str, from: usize) -> (Vec<TranscriptLine>, bool) {
         if !valid_id(id) {

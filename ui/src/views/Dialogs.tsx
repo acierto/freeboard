@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal, Yolo } from "../components/controls";
 import { CategoryBars } from "../components/gauges";
+import { Message } from "../components/Message";
 import { Transcript } from "../components/Transcript";
 import { rich, useI18n, type Key } from "../i18n";
 import { call, send } from "../lib/api";
@@ -139,7 +140,7 @@ function Detail({ id }: { id: string }) {
       <Meter before={r.freeBefore} after={r.freeAfter} now={false} />
       <CategoryBars of={r.categories} />
       <Transcript lines={lines ?? []} empty={lines ? t("run.empty") : "…"} />
-      {r.lastWords && <div className="words" id="last-words" tabIndex={0} role="group" aria-label={t("run.lastWords", { agent: r.agentName })}><b className="small">{t("run.lastWords", { agent: r.agentName })}</b><p>{r.lastWords}</p></div>}
+      {r.lastWords && <div className="words" id="last-words" tabIndex={0} role="group" aria-label={t("run.lastWords", { agent: r.agentName })}><b className="small">{t("run.lastWords", { agent: r.agentName })}</b><Message text={r.lastWords} /></div>}
       {r.session && !core.run && <Reply id={id} agent={r.agentName} />}
       <div className="row end">
         {next !== null && <button className="btn ghost" onClick={() => void more()}>{t("run.more")}</button>}

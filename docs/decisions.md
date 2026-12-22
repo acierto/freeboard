@@ -16,7 +16,7 @@ The [technical design](reference/freeboard-v2-design.md) and [prototype](referen
 - **From version 1:** lines become percentages, folders you excluded become protected paths, and the free-space history is kept. Its database is only read.
 - **Folders to leave alone can be edited (2.0.1).** A new one must exist, because a typo would protect nothing. The page says it is an instruction to the agent, not a lock.
 - **Version 1's cleanups are added up per day (2.0.1).** Single ones cannot be opened, so their times said nothing.
-- **A reply is a new run in the same conversation (2.0.1).** Agents started without a terminal end when they ask something, so there is no process to answer. Claude Code and Codex can resume by id; Freeboard keeps that id with the run. Consent, the time limit and Stop apply as for any run.
+- **A reply is a new run in the same conversation (2.0.1).** Agents started without a terminal end when they ask something, so there is no process to answer. Claude Code and Codex can resume by id; Freeboard keeps that id with the run. For a run without one (2.0.0, or a crash) it looks at startup for the agent's conversation file that starts with the run's exact prompt, in the minutes after its start. Consent, the time limit and Stop apply as for any run.
 - **macOS builds are signed on the maintainer's Mac**, not in CI, so the certificate's key is in one place.
 
 # Version 1

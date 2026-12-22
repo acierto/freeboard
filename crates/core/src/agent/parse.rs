@@ -142,7 +142,7 @@ impl Parser {
 }
 
 /// It becomes an argument later, so it must not look like an option.
-fn valid_session(s: &str) -> bool {
+pub fn valid_session(s: &str) -> bool {
     s.len() <= 100 && s.starts_with(|c: char| c.is_ascii_alphanumeric()) && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 

@@ -31,7 +31,7 @@ const LINES = [
 const CATS = { docker: 51, xcode: 18.2, models: 12.6, caches: 7.1 };
 const rec = (i: number, days: number, before: number, after: number, o: Partial<RunRecord> = {}): RunRecord => ({
   id: String(i).padStart(26, "0"), agent: "claude", agentName: "Claude Code", reason: "criticalAuto", startedAt: NOW - days * DAY, endedAt: NOW - days * DAY + 460,
-  freeBefore: before * GB, freeAfter: after * GB, total: 494 * GB, exit: "done", code: 0, error: null, categories: CATS, session: "abc-1", lastWords: "Free space is back at 151 GB. There is an old VM of 24 GB in ~/old-vm, last used in March. Shall I delete it?", ...o,
+  freeBefore: before * GB, freeAfter: after * GB, total: 494 * GB, exit: "done", code: 0, error: null, categories: CATS, session: "abc-1", lastWords: "**Free space is back at 151 GB.**\n\n| Removed | Freed | How it comes back |\n|---|---|---|\n| Docker build cache | 51 GB | rebuilt on the next build |\n| `DerivedData` | 18.2 GB | rebuilt by Xcode |\n| Hugging Face models, unused since March | 12.6 GB | downloads again on use |\n| Package caches | 7.1 GB | downloads again on install |\n\nThere is an old VM of 24 GB in ~/old-vm, last used in March. Shall I delete it?", ...o,
 });
 
 export function fixture(): Backend {
