@@ -65,8 +65,8 @@ export async function connect() {
 export function patch(p: Patch) {
   const { core } = useStore.getState();
   if (!core) return;
-  const { language, startAtLogin, menuBarFreeSpace, agentPaths, migratedFromV1, ...auto } = p;
-  const top = Object.fromEntries(Object.entries({ language, startAtLogin, menuBarFreeSpace, agentPaths, migratedFromV1 }).filter(([, v]) => v !== undefined));
+  const { language, startAtLogin, menuBarFreeSpace, agentPaths, protectedExtra, migratedFromV1, ...auto } = p;
+  const top = Object.fromEntries(Object.entries({ language, startAtLogin, menuBarFreeSpace, agentPaths, protectedExtra, migratedFromV1 }).filter(([, v]) => v !== undefined));
   set({ core: { ...core, settings: { ...core.settings, ...top, autopilot: { ...core.settings.autopilot, ...auto } } } });
   call("set_autopilot", { patch: p }).catch(async (e) => {
     console.error("set_autopilot", e);

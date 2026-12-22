@@ -167,7 +167,7 @@
  "run.more": "Mehr zeigen",
  "runs.kept": "Protokolle werden 30 Tage aufbewahrt, nur auf diesem Computer.",
  "runs.none": "Noch keine Läufe. Jeder wird hier mit allem aufgeführt, was der Agent getan hat.",
- "runs.before": "Vor dem Autopiloten ({n})",
+ "runs.before": "Vor dem Autopiloten: {gb}",
  "chart.title": "Freier Platz, letzte 30 Tage",
  "chart.dots": "Grüne Punkte sind Läufe.",
  "chart.none": "Läufe erscheinen als grüne Punkte.",
@@ -208,5 +208,16 @@
  "news.2": "Deine Grenzen Niedrig und Kritisch sind übernommen, jetzt als Prozent der Festplatte.",
  "news.3": "Der Stapel, die Festplattenkarte, Worktrees und die Aufräumregeln sind weg. Ein Agent löscht endgültig; nichts landet erst im Papierkorb.",
  "news.4": "Deine alten Aufräumaktionen stehen unter Läufe bei Vor dem Autopiloten.",
- "news.ok": "Autopilot einrichten"
+ "news.ok": "Autopilot einrichten",
+ "sec.keep": "Ordner, die unberührt bleiben",
+ "sec.keepNote": "Der Agent wird angewiesen, sie nie anzurühren. Das ist eine Anweisung, keine Sperre.",
+ "keep.path": "Ordner, der unberührt bleibt",
+ "keep.add": "Hinzufügen",
+ "keep.remove": "Entfernen",
+ "keep.removeAria": "{folder} aus der Liste entfernen",
+ "keep.missing": "Diesen Ordner gibt es nicht. Gib den vollständigen Pfad ein oder beginne mit ~/",
+ "keep.always": "Dokumente, Schreibtisch, Bilder und die Einstellungen der Agenten stehen immer auf der Liste.",
+ "keep.unused": "Dein Prompt enthält kein `{protected}`, der Agent bekommt diese Liste also nicht.",
+ "runs.one": "{n} Aufräumaktion",
+ "runs.many": "{n} Aufräumaktionen"
 }

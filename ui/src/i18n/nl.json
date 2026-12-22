@@ -167,7 +167,7 @@
  "run.more": "Meer tonen",
  "runs.kept": "Verslagen worden 30 dagen bewaard, alleen op deze computer.",
  "runs.none": "Nog geen beurten. Elke beurt komt hier te staan met alles wat de agent deed.",
- "runs.before": "Vóór autopilot ({n})",
+ "runs.before": "Vóór autopilot: {gb}",
  "chart.title": "Vrije ruimte, laatste 30 dagen",
  "chart.dots": "Groene stippen zijn beurten.",
  "chart.none": "Beurten verschijnen als groene stippen.",
@@ -208,5 +208,16 @@
  "news.2": "Je grenzen Laag en Kritiek zijn meegenomen, nu als percentage van de schijf.",
  "news.3": "De stapel, de schijfkaart, worktrees en de opruimregels zijn weg. Een agent verwijdert definitief; niets gaat eerst naar de prullenbak.",
  "news.4": "Je oude opruimacties staan bij Beurten, onder Vóór autopilot.",
- "news.ok": "Autopilot instellen"
+ "news.ok": "Autopilot instellen",
+ "sec.keep": "Mappen om met rust te laten",
+ "sec.keepNote": "De agent krijgt te horen hier nooit aan te komen. Dat is een instructie, geen slot.",
+ "keep.path": "Map om met rust te laten",
+ "keep.add": "Toevoegen",
+ "keep.remove": "Weghalen",
+ "keep.removeAria": "{folder} van de lijst halen",
+ "keep.missing": "Deze map bestaat niet. Vul het volledige pad in, of begin met ~/",
+ "keep.always": "Documenten, Bureaublad, Afbeeldingen en de instellingen van de agents staan altijd op de lijst.",
+ "keep.unused": "Je prompt bevat geen `{protected}`, dus de agent krijgt deze lijst niet.",
+ "runs.one": "{n} opruimactie",
+ "runs.many": "{n} opruimacties"
 }

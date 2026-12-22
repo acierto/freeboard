@@ -167,7 +167,7 @@
  "run.more": "Show more",
  "runs.kept": "Transcripts are kept for 30 days, on this computer only.",
  "runs.none": "No runs yet. Each one will be listed here with everything the agent did.",
- "runs.before": "Before autopilot ({n})",
+ "runs.before": "Before autopilot: {gb}",
  "chart.title": "Free space, last 30 days",
  "chart.dots": "Green dots are runs.",
  "chart.none": "Runs will show as green dots.",
@@ -208,5 +208,16 @@
  "news.2": "Your Low and Critical lines came along, now as a percentage of the disk.",
  "news.3": "The pile, the disk map, worktrees and Keep me tidy rules are gone. An agent deletes for good; nothing goes to the Trash first.",
  "news.4": "Your old cleanups are under Runs, in Before autopilot.",
- "news.ok": "Set up autopilot"
+ "news.ok": "Set up autopilot",
+ "sec.keep": "Folders to leave alone",
+ "sec.keepNote": "The agent is told never to touch these. That is an instruction, not a lock.",
+ "keep.path": "Folder to leave alone",
+ "keep.add": "Add",
+ "keep.remove": "Remove",
+ "keep.removeAria": "Remove {folder} from the list",
+ "keep.missing": "This folder doesn't exist. Enter the full path, or start with ~/",
+ "keep.always": "Documents, Desktop, Pictures and the agents' own settings are always on the list.",
+ "keep.unused": "Your prompt doesn't contain `{protected}`, so the agent doesn't get this list.",
+ "runs.one": "{n} cleanup",
+ "runs.many": "{n} cleanups"
 }

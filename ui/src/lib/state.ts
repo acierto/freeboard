@@ -1,4 +1,15 @@
-import type { Core } from "./types";
+import type { Core, OldRun } from "./types";
+
+/** The cleanups of version 1, added up per calendar day, in the order given. */
+export function byDay(runs: OldRun[]): { at: number; n: number; gain: number }[] {
+  const days = new Map<string, { at: number; n: number; gain: number }>();
+  for (const r of runs) {
+    const key = new Date(r.at * 1000).toDateString();
+    const d = days.get(key) ?? { at: r.at, n: 0, gain: 0 };
+    days.set(key, { ...d, n: d.n + 1, gain: d.gain + r.freeAfter - r.freeBefore });
+  }
+  return [...days.values()];
+}
 
 export type Mood = "idle" | "low" | "critical" | "running" | "done";
 

@@ -182,7 +182,7 @@ pub struct Settings {
     pub menu_bar_free_space: bool,
     /// Where a CLI is, when it is not on the PATH.
     pub agent_paths: BTreeMap<AgentKind, String>,
-    /// Folders v1 was told to leave alone; they join `{protected}`.
+    /// Folders to leave alone, from the user or from v1; they join `{protected}`.
     pub protected_extra: Vec<String>,
     /// Project folders for the size list, besides the usual names.
     pub project_roots: Vec<String>,
@@ -230,11 +230,27 @@ pub struct SettingsPatch {
     pub start_at_login: Option<bool>,
     pub menu_bar_free_space: Option<bool>,
     pub agent_paths: Option<BTreeMap<AgentKind, String>>,
+    /// A new entry must be a folder that exists; `~/` is allowed.
+    pub protected_extra: Option<Vec<String>>,
     pub migrated_from_v1: Option<bool>,
 }
 
 fn some<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Option<String>>, D::Error> {
     Option::<String>::deserialize(d).map(Some)
+}
+
+/// A typed folder as a full path. A typo would protect nothing, so it must exist.
+fn folder(typed: &str) -> Result<String, String> {
+    let typed = typed.trim();
+    let path = match typed.strip_prefix('~') {
+        Some(rest) if rest.is_empty() || rest.starts_with(std::path::is_separator) => crate::env::home().join(rest.trim_start_matches(std::path::is_separator)),
+        _ => typed.into(),
+    };
+    if !path.is_absolute() || !path.is_dir() {
+        return Err("no_folder".into());
+    }
+    // Without a trailing separator, so the same folder is listed once.
+    Ok(path.components().collect::<std::path::PathBuf>().display().to_string())
 }
 
 impl Settings {
@@ -243,6 +259,16 @@ impl Settings {
         macro_rules! set { ($t:expr; $($f:ident),*) => { $( if let Some(v) = p.$f { $t.$f = v; } )* } }
         set!(s.autopilot; agent, custom_command, prompt, low_pct, critical_pct, target_pct, low_mode, critical_mode, limit_min, cooldown_h, only_on_power, notify);
         set!(s; language, start_at_login, menu_bar_free_space, agent_paths, migrated_from_v1);
+        if let Some(list) = p.protected_extra {
+            s.protected_extra.clear();
+            for f in list {
+                // A folder already listed may be on a disk that is not connected now.
+                let f = if self.protected_extra.contains(&f) { f } else { folder(&f)? };
+                if !s.protected_extra.contains(&f) {
+                    s.protected_extra.push(f);
+                }
+            }
+        }
         s.autopilot.validate()?;
         // Consent covers one agent and one flag; anything else starts over.
         if !crate::agent::consent_ok(&s.autopilot) {
@@ -418,6 +444,22 @@ mod tests {
         s.autopilot.agent = AgentKind::Custom;
         s.autopilot.consent = Some(crate::agent::consent_for(&s.autopilot, 1));
         assert!(s.apply(patch(r#"{"customCommand":"rm {prompt_file}"}"#)).unwrap().autopilot.consent.is_none());
+    }
+
+    #[test]
+    fn protected_folders_must_exist_and_are_listed_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().display().to_string();
+        let set = |s: &Settings, l: &[&str]| s.apply(SettingsPatch { protected_extra: Some(l.iter().map(|x| x.to_string()).collect()), ..Default::default() });
+        let s = set(&Settings::default(), &[&format!(" {path}{} ", std::path::MAIN_SEPARATOR), &path]).unwrap();
+        assert_eq!(s.protected_extra, std::slice::from_ref(&path));
+        assert_eq!(set(&s, &["~"]).unwrap().protected_extra, [crate::env::home().components().collect::<std::path::PathBuf>().display().to_string()]);
+        for bad in ["", "relative", "~someone", &format!("{path}/missing")] {
+            assert_eq!(set(&s, &[bad]).unwrap_err(), "no_folder", "{bad}");
+        }
+        drop(dir);
+        assert_eq!(set(&s, &[&path]).unwrap().protected_extra, [path], "an unplugged disk keeps its entry");
+        assert!(set(&s, &[]).unwrap().protected_extra.is_empty());
     }
 
     #[test]

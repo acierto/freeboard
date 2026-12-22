@@ -134,6 +134,40 @@ function Prompt() {
   );
 }
 
+function Protected() {
+  const core = useCore();
+  const { t } = useI18n();
+  const list = core.settings.protectedExtra;
+  const [path, setPath] = useState("");
+  const [missing, setMissing] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!path.trim()) return;
+    call("set_autopilot", { patch: { protectedExtra: [...list, path.trim()] } }).then(() => { setPath(""); setMissing(false); }, () => setMissing(true));
+  };
+  return (
+    <>
+      {!(core.settings.autopilot.prompt ?? core.defaultPrompt).includes("{protected}") && <p className="warn" role="status">{rich(t("keep.unused"))}</p>}
+      {list.length > 0 && (
+        <ul className="old keep">
+          {list.map((f) => (
+            <li key={f}><code>{f}</code><button className="btn slim" aria-label={t("keep.removeAria", { folder: f })} onClick={() => { patch({ protectedExtra: list.filter((x) => x !== f) }); input.current?.focus(); }}>{t("keep.remove")}</button></li>
+          ))}
+        </ul>
+      )}
+      <form className="note" onSubmit={add}>
+        <div className="row">
+          <input ref={input} id="keep-path" className="path" value={path} spellCheck={false} placeholder="~/…" aria-label={t("keep.path")} aria-invalid={missing} aria-describedby={missing ? "keep-error" : undefined} onChange={(e) => { setPath(e.target.value); setMissing(false); }} />
+          <button className="btn slim" id="keep-add" disabled={!path.trim()}>{t("keep.add")}</button>
+        </div>
+        {missing && <p className="small" id="keep-error" role="alert">{t("keep.missing")}</p>}
+        <p className="small muted">{t("keep.always")}</p>
+      </form>
+    </>
+  );
+}
+
 function When() {
   const core = useCore();
   const { t, gb, pct, num, unit } = useI18n();
@@ -181,6 +215,7 @@ export function AutopilotView() {
       <Section title="sec.agent" note="sec.agentNote"><Agents /></Section>
       {/* A new language brings its own default prompt. */}
       <Section title="sec.prompt" note="sec.promptNote"><Prompt key={core.lang} /></Section>
+      <Section title="sec.keep" note="sec.keepNote"><Protected /></Section>
       <Section title="sec.when" note="sec.whenNote"><When /></Section>
       <Section title="sec.guards" note="sec.guardsNote">
         <div className="guards">

@@ -81,3 +81,7 @@ button.lastrun:hover { border-color: var(--accent); }
   .trig .seg { width: 100%; }
   .trig .seg button { flex: 1 1 auto; padding-inline: 6px; }
 }
+.keep li { align-items: center; }
+.keep code { overflow-wrap: anywhere; }
+.keep { margin: 0 0 10px; }
+.warn { margin: 0 0 10px; color: var(--warn); font-size: 14px; }

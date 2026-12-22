@@ -114,6 +114,25 @@ job("flow-prompt", { quick: true }, async (p) => {
   assert.deepEqual((await calls(p, "set_autopilot")).at(-1), { patch: { prompt: null } });
   assert.match(await text(p, ".cm-content"), /\{target\}/);
 });
+job("flow-protected", { quick: true }, async (p) => {
+  await p.click("#t-auto");
+  await p.fill("#keep-path", "~/missing");
+  await p.click("#keep-add");
+  await p.waitForSelector("#keep-error");
+  await p.fill("#keep-path", "~/work");
+  await p.press("#keep-path", "Enter");
+  await p.waitForFunction(() => document.querySelectorAll(".keep li").length === 2);
+  assert.deepEqual((await calls(p, "set_autopilot")).at(-1), { patch: { protectedExtra: ["/Users/sam/vms", "~/work"] } });
+  await p.click(".keep li:first-child button");
+  assert.deepEqual((await calls(p, "set_autopilot")).at(-1), { patch: { protectedExtra: ["~/work"] } });
+});
+job("flow-old-runs", { quick: true }, async (p) => {
+  await p.click("#t-runs");
+  assert.match(await text(p, ".prev summary"), /\+47\.7 GB/);
+  await p.click(".prev summary");
+  assert.equal(await p.locator(".old li").count(), 2);
+  assert.match(await text(p, ".old li >> nth=0"), /3 cleanups\s+\+8\.5 GB/);
+});
 job("flow-dropdown-language", { quick: true }, async (p) => {
   await p.click("#t-auto");
   await p.focus("#g-lang .dd-btn");

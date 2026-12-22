@@ -167,7 +167,7 @@
  "run.more": "Mostrar más",
  "runs.kept": "Los registros se guardan 30 días, solo en este ordenador.",
  "runs.none": "Aún no hay limpiezas. Cada una aparecerá aquí con todo lo que hizo el agente.",
- "runs.before": "Antes del piloto automático ({n})",
+ "runs.before": "Antes del piloto automático: {gb}",
  "chart.title": "Espacio libre, últimos 30 días",
  "chart.dots": "Los puntos verdes son limpiezas.",
  "chart.none": "Las limpiezas aparecerán como puntos verdes.",
@@ -208,5 +208,16 @@
  "news.2": "Tus líneas Bajo y Crítico se han conservado, ahora como porcentaje del disco.",
  "news.3": "La pila, el mapa del disco, los worktrees y las reglas de orden han desaparecido. Un agente borra para siempre; nada pasa antes por la papelera.",
  "news.4": "Tus limpiezas anteriores están en Limpiezas, en Antes del piloto automático.",
- "news.ok": "Configurar el piloto automático"
+ "news.ok": "Configurar el piloto automático",
+ "sec.keep": "Carpetas que no se tocan",
+ "sec.keepNote": "Se le indica al agente que nunca las toque. Es una instrucción, no un bloqueo.",
+ "keep.path": "Carpeta que no se toca",
+ "keep.add": "Añadir",
+ "keep.remove": "Quitar",
+ "keep.removeAria": "Quitar {folder} de la lista",
+ "keep.missing": "Esta carpeta no existe. Escribe la ruta completa o empieza por ~/",
+ "keep.always": "Documentos, Escritorio, Imágenes y los ajustes de los agentes siempre están en la lista.",
+ "keep.unused": "Tu prompt no contiene `{protected}`, así que el agente no recibe esta lista.",
+ "runs.one": "{n} limpieza",
+ "runs.many": "{n} limpiezas"
 }

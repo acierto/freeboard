@@ -54,7 +54,7 @@ A run that fails, waits for a login or hits the time limit is never repeated aut
 | `{target}` | The free space to end up with |
 | `{low}` `{critical}` | Your lines |
 | `{disk_snapshot}` | The biggest of a list of well-known folders, measured just before the run |
-| `{protected}` | Paths the agent is told never to touch |
+| `{protected}` | Paths the agent is told never to touch, with your own under **Folders to leave alone** |
 | `{os}` | macOS, Windows or Linux |
 
 Ask the agent to print lines like `FREED 4.2 GB docker` if you want the bars; the default prompt does.

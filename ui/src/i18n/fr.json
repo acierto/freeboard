@@ -167,7 +167,7 @@
  "run.more": "Afficher plus",
  "runs.kept": "Les journaux sont conservés 30 jours, uniquement sur cet ordinateur.",
  "runs.none": "Aucun nettoyage pour l'instant. Chacun sera listé ici avec tout ce que l'agent a fait.",
- "runs.before": "Avant le pilote auto ({n})",
+ "runs.before": "Avant le pilote auto : {gb}",
  "chart.title": "Espace libre, 30 derniers jours",
  "chart.dots": "Les points verts sont des nettoyages.",
  "chart.none": "Les nettoyages apparaîtront en vert.",
@@ -208,5 +208,16 @@
  "news.2": "Vos seuils Bas et Critique sont conservés, désormais en pourcentage du disque.",
  "news.3": "La pile, la carte du disque, les worktrees et les règles de rangement ont disparu. Un agent supprime définitivement, sans passer par la corbeille.",
  "news.4": "Vos anciens nettoyages sont dans Nettoyages, sous Avant le pilote auto.",
- "news.ok": "Configurer le pilote auto"
+ "news.ok": "Configurer le pilote auto",
+ "sec.keep": "Dossiers à ne pas toucher",
+ "sec.keepNote": "L'agent reçoit la consigne de ne jamais y toucher. C'est une consigne, pas un verrou.",
+ "keep.path": "Dossier à ne pas toucher",
+ "keep.add": "Ajouter",
+ "keep.remove": "Retirer",
+ "keep.removeAria": "Retirer {folder} de la liste",
+ "keep.missing": "Ce dossier n'existe pas. Saisissez le chemin complet ou commencez par ~/",
+ "keep.always": "Documents, Bureau, Images et les réglages des agents figurent toujours dans la liste.",
+ "keep.unused": "Votre prompt ne contient pas `{protected}` : l'agent ne reçoit donc pas cette liste.",
+ "runs.one": "{n} nettoyage",
+ "runs.many": "{n} nettoyages"
 }

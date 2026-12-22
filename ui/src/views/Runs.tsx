@@ -1,12 +1,14 @@
 import { Yolo } from "../components/controls";
-import { oldGain, RunsChart } from "../components/gauges";
+import { RunsChart } from "../components/gauges";
 import { useI18n } from "../i18n";
+import { byDay } from "../lib/state";
 import { openDialog, useCore } from "../store";
 
 export function RunsView() {
   const core = useCore();
-  const { t, when, gain, gb, dur, exit } = useI18n();
+  const { t, when, weekday, gain, gb, dur, exit } = useI18n();
   const now = Date.now() / 1000;
+  const days = byDay(core.oldRuns);
   const cls = (g: number) => `gain${g < 5e8 ? " zero" : ""}`;
   return (
     <>
@@ -27,8 +29,8 @@ export function RunsView() {
       <p className="small muted foot">{t(core.runs.length ? "runs.kept" : "runs.none")}</p>
       {core.oldRuns.length > 0 && (
         <details className="prev">
-          <summary>{t("runs.before", { n: core.oldRuns.length })}</summary>
-          <ul className="old">{core.oldRuns.map((r, i) => <li key={i}><span>{when(r.at)}</span><b>{gain(oldGain(r))}</b></li>)}</ul>
+          <summary>{t("runs.before", { gb: gain(days.reduce((sum, d) => sum + d.gain, 0)) })}</summary>
+          <ul className="old">{days.map((d) => <li key={d.at}><span>{weekday(d.at)} · {t(d.n === 1 ? "runs.one" : "runs.many", { n: d.n })}</span><b>{gain(d.gain)}</b></li>)}</ul>
         </details>
       )}
     </>

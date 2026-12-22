@@ -14,6 +14,8 @@ The [technical design](reference/freeboard-v2-design.md) and [prototype](referen
 - **The core owns the orchestrator**, so all of it is tested without a window.
 - **The tray icon is drawn by the app** from the state instead of shipped as many image files.
 - **From version 1:** lines become percentages, folders you excluded become protected paths, and the free-space history is kept. Its database is only read.
+- **Folders to leave alone can be edited (2.0.1).** A new one must exist, because a typo would protect nothing. The page says it is an instruction to the agent, not a lock.
+- **Version 1's cleanups are added up per day (2.0.1).** Single ones cannot be opened, so their times said nothing.
 - **macOS builds are signed on the maintainer's Mac**, not in CI, so the certificate's key is in one place.
 
 # Version 1

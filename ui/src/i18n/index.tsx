@@ -35,6 +35,7 @@ export function formats(lang: Lang) {
     /** 20% or 2.5% */
     pct: (p: number) => `${num(p, p % 1 ? 1 : 0)}%`,
     when: (at: number) => date(at, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+    weekday: (at: number) => date(at, { weekday: "short", day: "numeric", month: "short" }),
     day: (at: number) => date(at, { day: "numeric", month: "short" }),
     time: (at: number) => date(at, { hour: "2-digit", minute: "2-digit" }),
     dur: (secs: number) => t("t.dur", { m: Math.floor(Math.max(0, secs) / 60), s: Math.max(0, secs) % 60 }),

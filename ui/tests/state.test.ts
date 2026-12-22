@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mood, moveLine } from "../src/lib/state.ts";
+import { byDay, mood, moveLine } from "../src/lib/state.ts";
 import type { Core } from "../src/lib/types.ts";
 import { apply } from "../src/store/reduce.ts";
 
@@ -20,6 +20,12 @@ test("the boat stays honest after Not now", () => {
   assert.equal(mood(core(100)), "low");
   assert.equal(mood(core(10)), "critical");
   assert.equal(mood(core(10, { run: {} })), "running");
+});
+
+test("old cleanups are added up per day", () => {
+  const at = (d: number, h: number) => new Date(2026, 10, d, h).getTime() / 1000;
+  const days = byDay([{ at: at(8, 21), freeBefore: 5, freeAfter: 9 }, { at: at(8, 3), freeBefore: 9, freeAfter: 8 }, { at: at(7, 23), freeBefore: 1, freeAfter: 3 }]);
+  assert.deepEqual(days.map((d) => [d.n, d.gain]), [[2, 3], [1, 2]]);
 });
 
 test("events update only their part", () => {

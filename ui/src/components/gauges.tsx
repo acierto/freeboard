@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import { moveLine } from "../lib/state";
-import type { Autopilot, Categories, Core, OldRun, RunRecord } from "../lib/types";
+import type { Autopilot, Categories, Core, RunRecord } from "../lib/types";
 
 /** The whole disk as a bar, with the two zones drawn on it. */
 export function DiskGauge({ core }: { core: Core }) {
@@ -145,4 +145,3 @@ export function RunsChart({ core }: { core: Core }) {
   );
 }
 
-export const oldGain = (r: OldRun) => r.freeAfter - r.freeBefore;

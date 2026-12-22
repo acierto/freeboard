@@ -29,9 +29,9 @@ export interface Autopilot {
 }
 export interface Settings {
   autopilot: Autopilot; language: Language; startAtLogin: boolean; menuBarFreeSpace: boolean;
-  agentPaths: Partial<Record<AgentKind, string>>; migratedFromV1: boolean;
+  agentPaths: Partial<Record<AgentKind, string>>; protectedExtra: string[]; migratedFromV1: boolean;
 }
-export type Patch = Partial<Omit<Autopilot, "consent"> & Pick<Settings, "language" | "startAtLogin" | "menuBarFreeSpace" | "agentPaths" | "migratedFromV1">>;
+export type Patch = Partial<Omit<Autopilot, "consent"> & Pick<Settings, "language" | "startAtLogin" | "menuBarFreeSpace" | "agentPaths" | "protectedExtra" | "migratedFromV1">>;
 export interface Agent { id: AgentKind; name: string; bin: string; found: boolean; version: string | null; path: string | null; command: string[]; flag: string | null; install: string | null }
 
 /** What the core sends: whole at start, then the parts that change. */

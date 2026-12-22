@@ -960,7 +960,7 @@ dependencies = [
 
 [[package]]
 name = "fake-agent"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "libc",
 ]
@@ -1078,7 +1078,7 @@ dependencies = [
 
 [[package]]
 name = "freeboard"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "block2",
  "freeboard-core",
@@ -1105,7 +1105,7 @@ dependencies = [
 
 [[package]]
 name = "freeboard-core"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "libc",
  "proptest",

@@ -71,10 +71,10 @@ export function fixture(): Backend {
     run: s === "running" ? { id: "R".repeat(26), agent: "claude", agentName: "Claude Code", reason: "criticalAuto", startedAt: NOW - 200, freeBefore: 21.3 * GB, limitMin: 20, phase: "running", categories: { docker: 51, xcode: 18.2, caches: 7.1 }, lines: LINES } : null,
     settings: {
       autopilot: { agent: "claude", customCommand: "aider --yes-always --message-file {prompt_file}", prompt: null, lowPct: 20, criticalPct: 5, targetPct: 30, lowMode: "ask", criticalMode: "run", limitMin: 20, cooldownH: 6, onlyOnPower: false, notify: true, consent: ["blocked", "new", "news"].includes(s) ? null : consent },
-      language: "system", startAtLogin: true, menuBarFreeSpace: true, agentPaths: {}, migratedFromV1: s === "news",
+      language: "system", startAtLogin: true, menuBarFreeSpace: true, agentPaths: {}, protectedExtra: ["/Users/sam/vms"], migratedFromV1: s === "news",
     },
     lang, agentName: "Claude Code", consentFlag: consent.flag, agents: AGENTS, checking: false, runs,
-    oldRuns: s === "new" ? [] : [{ at: NOW - 44 * DAY, freeBefore: 190 * GB, freeAfter: 199 * GB }], history,
+    oldRuns: s === "new" ? [] : [[44, 190, 199], [44, 199, 198.5], [44, 198.5, 198.5], [46, 150, 189.2]].map(([d, a, b]) => ({ at: NOW - d * DAY, freeBefore: a * GB, freeAfter: b * GB })), history,
     defaultPrompt: PROMPTS[lang], version: "2.0.0", os: "macos", elevated: false,
   };
   let update: Update = { stage: "idle", current: "2.0.0", version: null, notes: null };
@@ -91,8 +91,9 @@ export function fixture(): Backend {
       case "get_snapshot": return core;
       case "set_autopilot": {
         const p = a.patch as Patch;
-        const { language, startAtLogin, menuBarFreeSpace, agentPaths, migratedFromV1, ...auto } = p;
-        const top = Object.fromEntries(Object.entries({ language, startAtLogin, menuBarFreeSpace, agentPaths, migratedFromV1 }).filter(([, x]) => x !== undefined));
+        const { language, startAtLogin, menuBarFreeSpace, agentPaths, protectedExtra, migratedFromV1, ...auto } = p;
+        const top = Object.fromEntries(Object.entries({ language, startAtLogin, menuBarFreeSpace, agentPaths, protectedExtra, migratedFromV1 }).filter(([, x]) => x !== undefined));
+        if (protectedExtra?.some((f) => f.includes("missing"))) throw "no_folder";
         const autopilot = { ...core.settings.autopilot, ...auto };
         const ag = AGENTS.find((x) => x.id === autopilot.agent)!;
         if (autopilot.consent && autopilot.consent.agent !== autopilot.agent) autopilot.consent = null;
