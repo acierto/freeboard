@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Modal, Yolo } from "../components/controls";
 import { CategoryBars } from "../components/gauges";
 import { Transcript } from "../components/Transcript";
-import { rich, useI18n } from "../i18n";
+import { rich, useI18n, type Key } from "../i18n";
 import { call, send } from "../lib/api";
 import type { TLine } from "../lib/types";
 import { openDialog, patch, runNow, useCore, useStore } from "../store";
@@ -49,15 +49,47 @@ function Meter({ before, after, now }: { before: number; after: number | null; n
   );
 }
 
+const PROBLEM: Record<string, Key> = { no_consent: "reply.consent", other_agent: "reply.other", agent_missing: "reply.missing", busy: "reply.busy" };
+
+/** A run ends when the agent stops talking, also when it asked something. The
+ * answer starts a new run in the same conversation. */
+function Reply({ id, agent }: { id: string; agent: string }) {
+  const { t } = useI18n();
+  const [text, setText] = useState("");
+  const [problem, setProblem] = useState<Key | null>(null);
+  const [sending, setSending] = useState(false);
+  const submit = async () => {
+    if (!text.trim() || sending) return;
+    setSending(true);
+    try {
+      await call("reply_run", { id, text });
+      openDialog({ kind: "live" });
+    } catch (e) {
+      setProblem(PROBLEM[String(e)] ?? "reply.failed");
+      setSending(false);
+    }
+  };
+  return (
+    <form className="reply" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <label htmlFor="reply" className="small">{t("reply.label", { agent })}</label>
+      <div className="row">
+        <textarea id="reply" rows={2} value={text} onChange={(e) => { setText(e.target.value); setProblem(null); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }} />
+        <button className="btn primary" id="reply-send" disabled={!text.trim() || sending}>{t("reply.send")}</button>
+      </div>
+      {problem && <p className="warn" id="reply-problem" role="alert">{t(problem, { agent })}</p>}
+    </form>
+  );
+}
+
 function Live() {
   const core = useCore();
-  const { t, gb } = useI18n();
+  const { t, gb, why } = useI18n();
   const r = core.run;
   if (!r) return null;
   return (
-    <Modal close={close}>
+    <Modal close={close} big>
       <div className="row between"><h2 id="dlg-h">{t("run.active", { agent: r.agentName })}</h2><Yolo>{t("yolo.mode")}</Yolo></div>
-      <p className="small muted">{t("run.info", { why: t(`why.${r.reason}`), free: gb(r.freeBefore), min: r.limitMin })}</p>
+      <p className="small muted">{t("run.info", { why: why(r), free: gb(r.freeBefore), min: r.limitMin })}</p>
       <Meter before={r.freeBefore} after={core.disk?.free ?? null} now />
       <CategoryBars of={r.categories} />
       <Transcript lines={r.lines} live empty={t(r.phase === "preparing" ? "run.preparing" : "run.waiting")} />
@@ -71,7 +103,7 @@ function Live() {
 
 function Detail({ id }: { id: string }) {
   const core = useCore();
-  const { t, when, dur, exit } = useI18n();
+  const { t, when, dur, exit, why } = useI18n();
   const r = core.runs.find((x) => x.id === id);
   const [lines, setLines] = useState<TLine[] | null>(null);
   const [next, setNext] = useState<number | null>(null);
@@ -100,13 +132,15 @@ function Detail({ id }: { id: string }) {
   };
   const fresh = Date.now() / 1000 - (r.endedAt ?? 0) < 60;
   return (
-    <Modal close={close}>
+    <Modal close={close} big>
       <div className="row between"><h2 id="dlg-h">{fresh ? t(r.exit === "done" ? "run.finished" : "run.stoppedTitle") : when(r.startedAt)}</h2><Yolo>{t("yolo.mode")}</Yolo></div>
-      <p className="small muted">{[r.agentName, t(`why.${r.reason}`), r.endedAt && dur(r.endedAt - r.startedAt), exit(r.exit)].filter(Boolean).join(" · ")}</p>
+      <p className="small muted">{[r.agentName, why(r), r.endedAt && dur(r.endedAt - r.startedAt), exit(r.exit)].filter(Boolean).join(" · ")}</p>
       {r.error && <p className="consent small" id="run-error">{r.error}</p>}
       <Meter before={r.freeBefore} after={r.freeAfter} now={false} />
       <CategoryBars of={r.categories} />
       <Transcript lines={lines ?? []} empty={lines ? t("run.empty") : "…"} />
+      {r.lastWords && <div className="words" id="last-words" tabIndex={0} role="group" aria-label={t("run.lastWords", { agent: r.agentName })}><b className="small">{t("run.lastWords", { agent: r.agentName })}</b><p>{r.lastWords}</p></div>}
+      {r.session && !core.run && <Reply id={id} agent={r.agentName} />}
       <div className="row end">
         {next !== null && <button className="btn ghost" onClick={() => void more()}>{t("run.more")}</button>}
         <button className="btn" id="copy" disabled={!lines?.length} onClick={() => void copy()}>{t(copied ? "act.copied" : "act.copy")}</button>

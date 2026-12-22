@@ -219,5 +219,15 @@
  "keep.always": "Documenten, Bureaublad, Afbeeldingen en de instellingen van de agents staan altijd op de lijst.",
  "keep.unused": "Je prompt bevat geen `{protected}`, dus de agent krijgt deze lijst niet.",
  "runs.one": "{n} opruimactie",
- "runs.many": "{n} opruimacties"
+ "runs.many": "{n} opruimacties",
+ "act.details": "Verslag openen",
+ "why.reply": "Jouw antwoord",
+ "reply.label": "Antwoord {agent}. Het gaat verder waar het stopte, in YOLO-modus.",
+ "reply.send": "Versturen",
+ "reply.consent": "Sta eerst YOLO-modus toe op de pagina Autopilot.",
+ "reply.other": "Autopilot gebruikt nu een andere agent. Kies {agent} opnieuw om te antwoorden.",
+ "reply.missing": "{agent} is niet gevonden op deze computer.",
+ "reply.busy": "Er draait al een agent.",
+ "reply.failed": "Het antwoord kon niet worden verstuurd.",
+ "run.lastWords": "Laatste bericht van {agent}"
 }

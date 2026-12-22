@@ -219,5 +219,15 @@
  "keep.always": "Documents, Bureau, Images et les réglages des agents figurent toujours dans la liste.",
  "keep.unused": "Votre prompt ne contient pas `{protected}` : l'agent ne reçoit donc pas cette liste.",
  "runs.one": "{n} nettoyage",
- "runs.many": "{n} nettoyages"
+ "runs.many": "{n} nettoyages",
+ "act.details": "Ouvrir le journal",
+ "why.reply": "Votre réponse",
+ "reply.label": "Répondez à {agent}. Il reprend là où il s'est arrêté, en mode YOLO.",
+ "reply.send": "Envoyer",
+ "reply.consent": "Autorisez d'abord le mode YOLO dans la page Pilote auto.",
+ "reply.other": "Le pilote auto utilise maintenant un autre agent. Choisissez à nouveau {agent} pour répondre.",
+ "reply.missing": "{agent} est introuvable sur cet ordinateur.",
+ "reply.busy": "Un agent est déjà en cours.",
+ "reply.failed": "La réponse n'a pas pu être envoyée.",
+ "run.lastWords": "Dernier message de {agent}"
 }

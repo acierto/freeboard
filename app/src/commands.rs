@@ -28,6 +28,7 @@ pass! {
     accept_yolo(agent: AgentKind, flag: String) => Cmd::AcceptYolo { agent, flag };
     revoke_yolo() => Cmd::RevokeYolo;
     run_now() => Cmd::RunNow;
+    reply_run(id: String, text: String) => Cmd::Reply { id, text };
     stop_run() => Cmd::Stop;
     snooze(hours: u32) => Cmd::Snooze { hours };
     cancel_snooze() => Cmd::CancelSnooze;

@@ -238,7 +238,7 @@ mod tests {
         (t, s)
     }
     fn record(id: String, at: i64) -> RunRecord {
-        RunRecord { v: 1, id, agent: AgentKind::Codex, agent_name: "Codex".into(), reason: Reason::Manual, started_at: at, ended_at: Some(at), free_before: 1, free_after: Some(2), total: 10, exit: Some(Exit::Done), code: Some(0), error: None, categories: Default::default(), pid: None, pid_started: None }
+        RunRecord { v: 1, id, agent: AgentKind::Codex, agent_name: "Codex".into(), reason: Reason::Manual, started_at: at, ended_at: Some(at), free_before: 1, free_after: Some(2), total: 10, exit: Some(Exit::Done), code: Some(0), error: None, categories: Default::default(), pid: None, pid_started: None, session: None, last_words: None, reply_to: None }
     }
 
     #[test]

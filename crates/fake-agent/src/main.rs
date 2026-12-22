@@ -26,6 +26,7 @@ fn main() {
         let (op, rest) = line.split_once(' ').unwrap_or((line, ""));
         match op {
             "say" => println!("{rest}"),
+            "args" => println!("args={}", args[..args.len() - 1].join(" ")),
             "err" => eprintln!("{rest}"),
             "env" => println!("{rest}={}", std::env::var(rest).unwrap_or_default()),
             "cwd" => println!("cwd={}", std::env::current_dir().unwrap().display()),

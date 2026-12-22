@@ -283,3 +283,32 @@ async fn an_unreadable_disk_is_reported_and_never_fires() {
     app.until("the error", |s| s["diskError"] == true).await;
     assert!(app.state().await["runs"].as_array().unwrap().is_empty());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_reply_continues_the_conversation() {
+    let ask = r#"say {"type":"system","session_id":"abc-1"}
+say {"type":"assistant","message":{"content":[{"type":"text","text":"Delete the old VM?"}]}}"#;
+    let app = App::new(json!({ "agentPaths": { "claude": fake_agent() }, "autopilot": { "agent": "claude", "prompt": ask } }));
+    app.until("detection", |s| s["checking"] == false).await;
+    app.allow().await;
+    app.o.call(Cmd::RunNow).await.unwrap();
+    let first = app.ended().await;
+    assert_eq!((&first["session"], &first["replyTo"]), (&json!("abc-1"), &Value::Null));
+    assert_eq!(first["lastWords"], "Delete the old VM?");
+    let id = first["id"].as_str().unwrap().to_string();
+    let reply = |text: &str| app.o.call(Cmd::Reply { id: id.clone(), text: text.into() });
+    assert_eq!(reply("  ").await, Err("bad_reply".into()));
+    reply("args\nsay No, keep it").await.unwrap();
+    assert_eq!(reply("again").await, Err("busy".into()));
+    let r = app.until("the reply", |s| s["run"].is_null() && s["runs"].as_array().unwrap().len() == 2).await["runs"][0].clone();
+    assert_eq!((&r["exit"], &r["session"], &r["replyTo"]), (&json!("done"), &json!("abc-1"), &json!(id)));
+    let t = app.text(&r).await;
+    assert!(t.starts_with("› args\nsay No, keep it\n") && t.contains("--dangerously-skip-permissions") && t.contains("--resume abc-1 --\nNo, keep it"), "{t}");
+
+    app.o.call(Cmd::RevokeYolo).await.unwrap();
+    assert_eq!(reply("hi").await, Err("no_consent".into()));
+    let p: SettingsPatch = serde_json::from_value(json!({ "agent": "codex" })).unwrap();
+    app.o.call(Cmd::Set(Box::new(p))).await.unwrap();
+    app.allow().await;
+    assert_eq!(reply("hi").await, Err("other_agent".into()), "another agent does not know the conversation");
+}

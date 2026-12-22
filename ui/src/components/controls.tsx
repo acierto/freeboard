@@ -94,13 +94,13 @@ export function NumberField({ value, set, min, max, step, label, id }: { value: 
 }
 
 /** A modal: focus stays inside, Escape closes, focus returns. */
-export function Modal({ close, children, label = "dlg-h" }: { close: () => void; children: ReactNode; label?: string }) {
+export function Modal({ close, children, label = "dlg-h", big }: { close: () => void; children: ReactNode; label?: string; /** Fills the window. */ big?: boolean }) {
   const dlg = useRef<HTMLDivElement>(null);
   const shut = useRef(close);
   shut.current = close;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    const inside = () => [...dlg.current!.querySelectorAll<HTMLElement>("button:not(:disabled),input,[tabindex='0']")];
+    const inside = () => [...dlg.current!.querySelectorAll<HTMLElement>("button:not(:disabled),input,textarea,[tabindex='0']")];
     (inside()[0] ?? dlg.current)?.focus();
     const key = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") shut.current();
@@ -120,7 +120,7 @@ export function Modal({ close, children, label = "dlg-h" }: { close: () => void;
   }, []);
   return (
     <div className="ov" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="dlg" ref={dlg} role="dialog" aria-modal="true" aria-labelledby={label} tabIndex={-1}>
+      <div className={big ? "dlg big" : "dlg"} ref={dlg} role="dialog" aria-modal="true" aria-labelledby={label} tabIndex={-1}>
         {children}
       </div>
     </div>

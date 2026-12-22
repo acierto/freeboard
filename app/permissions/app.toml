@@ -3,7 +3,7 @@ identifier = "allow-app-commands"
 description = "Freeboard's own typed commands. The interface has no file, shell or network access of its own."
 commands.allow = [
   "get_snapshot", "set_autopilot", "detect_agents", "render_prompt", "accept_yolo", "revoke_yolo",
-  "run_now", "stop_run", "snooze", "cancel_snooze", "dismiss_pending", "get_run",
+  "run_now", "reply_run", "stop_run", "snooze", "cancel_snooze", "dismiss_pending", "get_run",
   "open_main", "take_view", "close_popover", "fit_popover",
   # The only network use: asked for by a click, fixed address and key (tauri.conf.json).
   "get_update", "check_for_update", "download_update", "restart_to_update",

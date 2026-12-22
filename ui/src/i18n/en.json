@@ -219,5 +219,15 @@
  "keep.always": "Documents, Desktop, Pictures and the agents' own settings are always on the list.",
  "keep.unused": "Your prompt doesn't contain `{protected}`, so the agent doesn't get this list.",
  "runs.one": "{n} cleanup",
- "runs.many": "{n} cleanups"
+ "runs.many": "{n} cleanups",
+ "act.details": "Open transcript",
+ "why.reply": "Your reply",
+ "reply.label": "Reply to {agent}. It continues where it stopped, in YOLO mode.",
+ "reply.send": "Send",
+ "reply.consent": "Allow YOLO mode on the Autopilot page first.",
+ "reply.other": "Autopilot uses another agent now. Choose {agent} again to reply.",
+ "reply.missing": "{agent} was not found on this computer.",
+ "reply.busy": "An agent is already running.",
+ "reply.failed": "The reply could not be sent.",
+ "run.lastWords": "{agent}'s last message"
 }

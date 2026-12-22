@@ -219,5 +219,15 @@
  "keep.always": "Dokumente, Schreibtisch, Bilder und die Einstellungen der Agenten stehen immer auf der Liste.",
  "keep.unused": "Dein Prompt enthält kein `{protected}`, der Agent bekommt diese Liste also nicht.",
  "runs.one": "{n} Aufräumaktion",
- "runs.many": "{n} Aufräumaktionen"
+ "runs.many": "{n} Aufräumaktionen",
+ "act.details": "Protokoll öffnen",
+ "why.reply": "Deine Antwort",
+ "reply.label": "Antworte {agent}. Er macht im YOLO-Modus dort weiter, wo er aufgehört hat.",
+ "reply.send": "Senden",
+ "reply.consent": "Erlaube zuerst den YOLO-Modus auf der Seite Autopilot.",
+ "reply.other": "Der Autopilot nutzt jetzt einen anderen Agenten. Wähle wieder {agent}, um zu antworten.",
+ "reply.missing": "{agent} wurde auf diesem Computer nicht gefunden.",
+ "reply.busy": "Es läuft bereits ein Agent.",
+ "reply.failed": "Die Antwort konnte nicht gesendet werden.",
+ "run.lastWords": "Letzte Nachricht von {agent}"
 }

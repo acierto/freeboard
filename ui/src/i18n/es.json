@@ -219,5 +219,15 @@
  "keep.always": "Documentos, Escritorio, Imágenes y los ajustes de los agentes siempre están en la lista.",
  "keep.unused": "Tu prompt no contiene `{protected}`, así que el agente no recibe esta lista.",
  "runs.one": "{n} limpieza",
- "runs.many": "{n} limpiezas"
+ "runs.many": "{n} limpiezas",
+ "act.details": "Abrir el registro",
+ "why.reply": "Tu respuesta",
+ "reply.label": "Responde a {agent}. Continúa donde lo dejó, en modo YOLO.",
+ "reply.send": "Enviar",
+ "reply.consent": "Permite primero el modo YOLO en la página Piloto automático.",
+ "reply.other": "El piloto automático usa ahora otro agente. Elige {agent} de nuevo para responder.",
+ "reply.missing": "No se encontró {agent} en este ordenador.",
+ "reply.busy": "Ya hay un agente en marcha.",
+ "reply.failed": "No se pudo enviar la respuesta.",
+ "run.lastWords": "Último mensaje de {agent}"
 }

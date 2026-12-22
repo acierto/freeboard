@@ -14,12 +14,14 @@ export interface Disk { free: number; total: number; at: number; onBattery: bool
 export interface Trigger { pending: Line | null; note: Note | null; snoozedUntil: number | null; lastRunAt: number | null }
 export interface TLine { t: number; kind: "info" | "say" | "cmd" | "out"; text: string; gb?: number; cat?: Category }
 export interface Run {
-  id: string; agent: AgentKind; agentName: string; reason: Reason; startedAt: number; freeBefore: number;
+  id: string; agent: AgentKind; agentName: string; reason: Reason; startedAt: number; freeBefore: number; replyTo?: string | null;
   limitMin: number; phase: "preparing" | "running" | "stopping"; categories: Categories; lines: TLine[];
 }
 export interface RunRecord {
   id: string; agent: AgentKind; agentName: string; reason: Reason; startedAt: number; endedAt: number | null;
   freeBefore: number; freeAfter: number | null; total: number; exit: Exit | null; code: number | null; error: string | null; categories: Categories;
+  /** The agent's conversation, when a reply can continue it. */
+  session?: string | null; lastWords?: string | null; replyTo?: string | null;
 }
 export interface OldRun { at: number; freeBefore: number; freeAfter: number }
 export interface Consent { agent: AgentKind; flag: string; version: number; at: number }

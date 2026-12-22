@@ -31,6 +31,8 @@ pub struct Spec {
     pub prompt_file: PathBuf,
     pub transcript: PathBuf,
     pub cwd: PathBuf,
+    /// The person's reply, first in the transcript.
+    pub intro: Option<String>,
     pub env: Vec<(OsString, OsString)>,
     pub output: Output,
     pub limit: Duration,
@@ -43,7 +45,7 @@ pub struct Spec {
 #[derive(Debug)]
 pub enum Out {
     Lines(Vec<TranscriptLine>),
-    Ended { exit: Exit, code: Option<i32>, error: Option<String> },
+    Ended { exit: Exit, code: Option<i32>, error: Option<String>, session: Option<String> },
 }
 
 pub struct Handle {
@@ -157,7 +159,8 @@ pub fn start(spec: Spec, tx: mpsc::UnboundedSender<Out>) -> std::io::Result<Hand
         let begin = Instant::now();
         let mut parser = Parser::new(spec.output);
         let mut log = Transcript { file, written: 0, dropped: 0 };
-        let mut batch: Vec<TranscriptLine> = Vec::new();
+        let mut batch: Vec<TranscriptLine> = spec.intro.map(|i| TranscriptLine::new(LineKind::Info, format!("› {i}"))).into_iter().collect();
+        batch.iter().for_each(|l| log.add(l));
         // Its own last words, and its stderr's: the two pipes race.
         let (mut last, mut last_err) = (None, None);
         let mut flush = tokio::time::interval(BATCH);
@@ -222,7 +225,7 @@ pub fn start(spec: Spec, tx: mpsc::UnboundedSender<Out>) -> std::io::Result<Hand
         }
         let exit = exit.unwrap_or(if status.is_some_and(|s| s.success()) { Exit::Done } else { Exit::Failed });
         let error = (exit == Exit::Failed).then_some(last.or(last_err)).flatten().map(|l| l.lines().last().unwrap_or("").chars().take(300).collect());
-        let _ = tx.send(Out::Ended { exit, code, error });
+        let _ = tx.send(Out::Ended { exit, code, error, session: parser.session });
     });
     Ok(handle)
 }

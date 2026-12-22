@@ -126,6 +126,30 @@ job("flow-protected", { quick: true }, async (p) => {
   await p.click(".keep li:first-child button");
   assert.deepEqual((await calls(p, "set_autopilot")).at(-1), { patch: { protectedExtra: ["~/work"] } });
 });
+job("flow-reply", { quick: true }, async (p) => {
+  await p.click("#h-last");
+  await p.fill("#reply", "No, keep the VM");
+  await p.press("#reply", "Enter");
+  await p.waitForSelector("#stop");
+  assert.deepEqual(await calls(p, "reply_run"), [{ id: "3".padStart(26, "0"), text: "No, keep the VM" }]);
+  // Hidden, the run can be opened again from both pages.
+  await p.keyboard.press("Escape");
+  await p.click("#t-runs");
+  await p.click("#r-live");
+  await p.waitForSelector("#stop");
+  // The window uses the room there is.
+  const wide = async () => (await p.locator(".term").boundingBox()).width;
+  const before = await wide();
+  await p.setViewportSize({ width: 1600, height: 1000 });
+  assert.ok((await wide()) > before + 400);
+});
+job("flow-reply-refused", { s: "blocked", quick: true }, async (p) => {
+  await p.click("#h-last");
+  await p.fill("#reply", "yes");
+  await p.click("#reply-send");
+  await p.waitForSelector("#reply-problem");
+  assert.equal(await p.inputValue("#reply"), "yes");
+});
 job("flow-old-runs", { quick: true }, async (p) => {
   await p.click("#t-runs");
   assert.match(await text(p, ".prev summary"), /\+47\.7 GB/);

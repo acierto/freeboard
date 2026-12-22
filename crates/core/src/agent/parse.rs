@@ -14,11 +14,13 @@ pub struct Parser {
     output: Output,
     /// What the last command was about, for the sizes in its output.
     cat: Category,
+    /// The agent's name for this conversation, for a reply later on.
+    pub session: Option<String>,
 }
 
 impl Parser {
     pub fn new(output: Output) -> Self {
-        Parser { output, cat: Category::Other }
+        Parser { output, cat: Category::Other, session: None }
     }
 
     pub fn parse(&mut self, line: &str) -> Vec<TranscriptLine> {
@@ -26,6 +28,12 @@ impl Parser {
             return vec![];
         }
         let json = || serde_json::from_str::<Value>(line).ok().filter(Value::is_object);
+        let mut json = || {
+            let v = json()?;
+            let id = v[if self.output == Output::CodexJson { "thread_id" } else { "session_id" }].as_str().filter(|s| valid_session(s));
+            self.session = self.session.take().or(id.map(String::from));
+            Some(v)
+        };
         match self.output {
             Output::Plain => self.said(LineKind::Out, line),
             Output::ClaudeStream => json().map(|v| self.claude(&v)).unwrap_or_else(|| self.said(LineKind::Out, line)),
@@ -131,6 +139,11 @@ impl Parser {
             _ => raw(v),
         }
     }
+}
+
+/// It becomes an argument later, so it must not look like an option.
+fn valid_session(s: &str) -> bool {
+    s.len() <= 100 && s.starts_with(|c: char| c.is_ascii_alphanumeric()) && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 /// An event this version does not know is kept as it came.
@@ -258,6 +271,21 @@ mod tests {
     fn codex_0_179() {
         let (l, _) = run(Output::CodexJson, include_str!("../../tests/fixtures/codex-0.179.jsonl"));
         assert_eq!(shape(&l), [(LineKind::Say, "I’ll run the command now."), (LineKind::Cmd, "$ echo hi"), (LineKind::Out, "hi"), (LineKind::Say, "OK")]);
+    }
+
+    #[test]
+    fn the_conversation_is_remembered() {
+        for (o, text, id) in [
+            (Output::ClaudeStream, r#"{"type":"system","subtype":"init","session_id":"0b1c-2"}"#, Some("0b1c-2")),
+            (Output::CodexJson, r#"{"type":"thread.started","thread_id":"t"}"#, Some("t")),
+            (Output::ClaudeStream, r#"{"type":"system","session_id":"--yolo"}"#, None),
+            (Output::Plain, r#"{"session_id":"x"}"#, None),
+        ] {
+            let mut p = Parser::new(o);
+            p.parse(text);
+            p.parse(r#"{"type":"system","session_id":"later","thread_id":"later"}"#);
+            assert_eq!(p.session.as_deref(), id.or((o == Output::ClaudeStream).then_some("later")), "{text}");
+        }
     }
 
     #[test]

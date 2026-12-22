@@ -42,7 +42,7 @@ export function Overview() {
         </div>
         {last ? (
           <button className="lastrun" id="h-last" onClick={() => openDialog({ kind: "run", id: last.id })}>
-            <span><b>{t("home.last")}</b> <Yolo /><br /><span className="small muted">{when(last.startedAt)} · {last.agentName} · {exit(last.exit)}</span></span>
+            <span><b>{t("home.last")}</b> <Yolo /><br /><span className="small muted">{when(last.startedAt)} · {last.agentName} · {exit(last.exit)}</span><br /><span className="open">{t("act.details")} ›</span></span>
             {last.freeAfter !== null && <b className="big">{gain(last.freeAfter - last.freeBefore)}</b>}
           </button>
         ) : <div className="lastrun small muted">{t("home.none")}</div>}

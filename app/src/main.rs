@@ -171,7 +171,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_snapshot, commands::set_autopilot, commands::detect_agents, commands::render_prompt, commands::accept_yolo, commands::revoke_yolo,
-            commands::run_now, commands::stop_run, commands::snooze, commands::cancel_snooze, commands::dismiss_pending, commands::get_run,
+            commands::run_now, commands::reply_run, commands::stop_run, commands::snooze, commands::cancel_snooze, commands::dismiss_pending, commands::get_run,
             commands::open_main, commands::take_view, commands::close_popover, commands::fit_popover,
             commands::get_update, commands::check_for_update, commands::download_update, commands::restart_to_update,
         ])

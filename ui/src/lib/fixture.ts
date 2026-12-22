@@ -31,7 +31,7 @@ const LINES = [
 const CATS = { docker: 51, xcode: 18.2, models: 12.6, caches: 7.1 };
 const rec = (i: number, days: number, before: number, after: number, o: Partial<RunRecord> = {}): RunRecord => ({
   id: String(i).padStart(26, "0"), agent: "claude", agentName: "Claude Code", reason: "criticalAuto", startedAt: NOW - days * DAY, endedAt: NOW - days * DAY + 460,
-  freeBefore: before * GB, freeAfter: after * GB, total: 494 * GB, exit: "done", code: 0, error: null, categories: CATS, ...o,
+  freeBefore: before * GB, freeAfter: after * GB, total: 494 * GB, exit: "done", code: 0, error: null, categories: CATS, session: "abc-1", lastWords: "Free space is back at 151 GB. There is an old VM of 24 GB in ~/old-vm, last used in March. Shall I delete it?", ...o,
 });
 
 export function fixture(): Backend {
@@ -108,6 +108,10 @@ export function fixture(): Backend {
         if (!core.settings.autopilot.consent) throw "no_consent";
         if (!AGENTS.find((x) => x.id === core.settings.autopilot.agent)!.found) throw "agent_missing";
         emit("run:started", { run: { id: "R".repeat(26), agent: "claude", agentName: "Claude Code", reason: "manual", startedAt: NOW, freeBefore: core.disk!.free, limitMin: 20, phase: "preparing", categories: {}, lines: [] } });
+        return "R".repeat(26);
+      case "reply_run":
+        if (!core.settings.autopilot.consent) throw "no_consent";
+        emit("run:started", { run: { id: "R".repeat(26), agent: "claude", agentName: "Claude Code", reason: "manual", replyTo: a.id, startedAt: NOW, freeBefore: core.disk!.free, limitMin: 20, phase: "running", categories: {}, lines: [L("info", `› ${a.text}`)] } });
         return "R".repeat(26);
       case "stop_run": {
         const r = rec(10, 0, 62.4, 80, { exit: "stopped", startedAt: NOW - 100, endedAt: NOW, id: "R".repeat(26) });

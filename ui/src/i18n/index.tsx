@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useCore, useStore } from "../store";
-import type { Exit, Lang, Mode, Note } from "../lib/types";
+import type { Exit, Lang, Mode, Note, Reason } from "../lib/types";
 import de from "./de.json";
 import en from "./en.json";
 import es from "./es.json";
@@ -41,6 +41,7 @@ export function formats(lang: Lang) {
     dur: (secs: number) => t("t.dur", { m: Math.floor(Math.max(0, secs) / 60), s: Math.max(0, secs) % 60 }),
     ago: (min: number) => (min < 60 ? t("t.min", { n: min }) : t("t.h", { n: Math.round(min / 60) })),
     mode: (m: Mode) => t(`mode.${m}`),
+    why: (r: { reason: Reason; replyTo?: string | null }) => t(r.replyTo ? "why.reply" : `why.${r.reason}`),
     exit: (e: Exit | null) => t(`exit.${e ?? "interrupted"}`),
   };
 }

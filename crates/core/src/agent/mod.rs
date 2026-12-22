@@ -77,10 +77,14 @@ pub fn find(s: &Settings, env: &UserEnv, kind: AgentKind) -> Option<PathBuf> {
     env.find(&wanted(s, kind)?)
 }
 
-/// The command for a run, or None when the program is not there.
-pub fn launch(s: &Settings, env: &UserEnv, prompt: &str, prompt_file: &Path) -> Option<Launch> {
+/// The command for a run, or for a reply in the conversation `session`. None
+/// when the program is not there or cannot continue a conversation.
+pub fn launch(s: &Settings, env: &UserEnv, prompt: &str, prompt_file: &Path, session: Option<&str>) -> Option<Launch> {
     let kind = s.autopilot.agent;
     let program = find(s, env, kind)?;
+    if session.is_some() && preset(kind).resume.is_empty() {
+        return None;
+    }
     if kind == AgentKind::Custom {
         let words = split_custom(&s.autopilot.custom_command)?;
         let file = prompt_file.to_string_lossy();
@@ -89,10 +93,17 @@ pub fn launch(s: &Settings, env: &UserEnv, prompt: &str, prompt_file: &Path) -> 
     }
     let p: &Preset = preset(kind);
     let script = program.extension().is_some_and(|e| e.eq_ignore_ascii_case("cmd") || e.eq_ignore_ascii_case("bat"));
+    let words = match (session, script) {
+        (None, false) => p.args,
+        (None, true) => p.stdin_args,
+        (Some(_), false) => p.resume,
+        (Some(_), true) => p.resume_stdin,
+    };
+    let args = words.iter().map(|w| OsString::from(if *w == "{session}" { session.unwrap_or_default() } else { w }));
     Some(if script {
-        Launch { program, args: p.stdin_args.iter().map(Into::into).collect(), feed: Feed::Stdin }
+        Launch { program, args: args.collect(), feed: Feed::Stdin }
     } else {
-        Launch { program, args: p.args.iter().map(Into::into).chain([OsString::from(prompt)]).collect(), feed: Feed::Args }
+        Launch { program, args: args.chain([OsString::from(prompt)]).collect(), feed: Feed::Args }
     })
 }
 
@@ -166,17 +177,22 @@ mod tests {
         let env = UserEnv { dirs: vec![t.path().into()] };
         let evil = "--help; rm -rf ~ $(id)\nline two";
         let mut s = Settings::default();
-        let l = launch(&s, &env, evil, Path::new("/x/p.md")).unwrap();
+        let l = launch(&s, &env, evil, Path::new("/x/p.md"), None).unwrap();
         assert_eq!(l.args.last().unwrap(), evil);
         assert_eq!(l.args[l.args.len() - 2], "--", "a prompt that starts with a dash is not an option");
         assert!(l.args.iter().any(|a| a == "--dangerously-skip-permissions"));
+        let l = launch(&s, &env, evil, Path::new("/x"), Some("abc-1")).unwrap();
+        assert_eq!(l.args[l.args.len() - 4..], ["--resume", "abc-1", "--", evil]);
         s.autopilot.agent = AgentKind::Codex;
-        assert!(launch(&s, &env, "p", Path::new("/x")).unwrap().args.iter().any(|a| a == "--skip-git-repo-check"), "home is not a git repository");
+        let l = launch(&s, &env, evil, Path::new("/x"), Some("abc-1")).unwrap();
+        assert_eq!((&l.args[1], &l.args[l.args.len() - 3..]), (&"resume".into(), &["abc-1".into(), "--".into(), evil.into()][..]));
+        assert!(launch(&s, &env, "p", Path::new("/x"), None).unwrap().args.iter().any(|a| a == "--skip-git-repo-check"), "home is not a git repository");
         s.autopilot.agent = AgentKind::Custom;
         s.autopilot.custom_command = "mine --f={prompt_file} 'two words' ; echo".into();
-        let l = launch(&s, &env, evil, Path::new("/x y/p.md")).unwrap();
+        let l = launch(&s, &env, evil, Path::new("/x y/p.md"), None).unwrap();
         assert_eq!(l.args, ["--f=/x y/p.md", "two words", ";", "echo"]);
+        assert!(launch(&s, &env, "p", Path::new("/x"), Some("abc-1")).is_none(), "a custom command has no conversation to continue");
         s.autopilot.agent = AgentKind::Gemini;
-        assert!(launch(&s, &env, "p", Path::new("/x")).is_none(), "never falls back to another agent");
+        assert!(launch(&s, &env, "p", Path::new("/x"), None).is_none(), "never falls back to another agent");
     }
 }

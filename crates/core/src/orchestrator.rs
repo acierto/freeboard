@@ -66,6 +66,8 @@ pub enum Cmd {
     AcceptYolo { agent: AgentKind, flag: String },
     RevokeYolo,
     RunNow,
+    /// Continue the conversation of a finished run.
+    Reply { id: String, text: String },
     Stop,
     Snooze { hours: u32 },
     CancelSnooze,
@@ -117,7 +119,14 @@ struct Run {
     begun: Instant,
     limit_min: u32,
     last_run_before: Option<i64>,
+    reply: Option<Answer>,
     _lock: std::fs::File,
+}
+
+struct Answer {
+    to: String,
+    session: String,
+    text: String,
 }
 
 /// Lines kept for a window opened during the run; the file has them all.
@@ -168,6 +177,8 @@ struct Core {
     checking: bool,
     failed_reads: u32,
     run: Option<Run>,
+    /// Handed to the run that `Event::RunNow` starts.
+    reply: Option<Answer>,
     runs: Vec<RunRecord>,
     old_runs: Vec<OldRun>,
     history: Vec<Point>,
@@ -199,6 +210,7 @@ impl Core {
             checking: false,
             failed_reads: 0,
             run: None,
+            reply: None,
             runs,
             old_runs: cfg.store.old_runs(),
             history: cfg.store.history(),
@@ -316,22 +328,19 @@ impl Core {
                 self.settings.autopilot.consent = None;
                 self.settings_changed(false);
             }
-            Cmd::RunNow => {
-                if self.run.is_some() {
-                    return Err("busy".into());
+            Cmd::RunNow => return self.run_now(None),
+            Cmd::Reply { id, text } => {
+                let r = self.runs.iter().find(|r| r.id == id).ok_or("unknown run")?;
+                let session = r.session.clone().ok_or("no_session")?;
+                // Consent covers the chosen agent only.
+                if r.agent != self.auto().agent {
+                    return Err("other_agent".into());
                 }
-                if self.cfg.elevated {
-                    return Err("elevated".into());
+                let text = text.trim().to_string();
+                if text.is_empty() || text.len() > MAX_PROMPT {
+                    return Err("bad_reply".into());
                 }
-                if !agent::consent_ok(self.auto()) {
-                    return Err("no_consent".into());
-                }
-                if agent::find(&self.settings, &self.env, self.auto().agent).is_none() {
-                    self.detect();
-                    return Err("agent_missing".into());
-                }
-                self.event(Event::RunNow);
-                return self.run.as_ref().map(|r| json!(r.rec.id)).ok_or("busy".into());
+                return self.run_now(Some(Answer { to: id, session, text }));
             }
             Cmd::Stop => self.stop(Exit::Stopped),
             Cmd::Snooze { hours } => self.event(Event::Snooze(hours.clamp(1, 24) as i64 * 3600)),
@@ -345,6 +354,27 @@ impl Core {
             Cmd::Quit => unreachable!("handled above"),
         }
         Ok(Value::Null)
+    }
+
+    /// Started by the person: a cleanup, or a reply in an earlier one.
+    fn run_now(&mut self, reply: Option<Answer>) -> Reply {
+        if self.run.is_some() {
+            return Err("busy".into());
+        }
+        if self.cfg.elevated {
+            return Err("elevated".into());
+        }
+        if !agent::consent_ok(self.auto()) {
+            return Err("no_consent".into());
+        }
+        if agent::find(&self.settings, &self.env, self.auto().agent).is_none() {
+            self.detect();
+            return Err("agent_missing".into());
+        }
+        self.reply = reply;
+        self.event(Event::RunNow);
+        self.reply = None;
+        self.run.as_ref().map(|r| json!(r.rec.id)).ok_or("busy".into())
     }
 
     fn settings_changed(&mut self, lines: bool) {
@@ -533,15 +563,18 @@ impl Core {
             v: 1, id: id.clone(), agent: self.auto().agent, agent_name: self.agent_name(), reason,
             started_at: watcher::now(), ended_at: None, free_before: d.free, free_after: None, total: d.total,
             exit: None, code: None, error: None, categories: BTreeMap::new(), pid: None, pid_started: None,
+            session: self.reply.as_ref().map(|r| r.session.clone()), last_words: None, reply_to: self.reply.as_ref().map(|r| r.to.clone()),
         };
         self.flash = None;
-        self.run = Some(Run { rec, phase: Phase::Preparing, handle: None, lines: vec![], tally: Tally::default(), begun: Instant::now(), limit_min: self.auto().limit_min, last_run_before: self.state.last_run_at, _lock: lock });
+        let reply = self.reply.take();
+        let answers = reply.is_some();
+        self.run = Some(Run { rec, reply, phase: Phase::Preparing, handle: None, lines: vec![], tally: Tally::default(), begun: Instant::now(), limit_min: self.auto().limit_min, last_run_before: self.state.last_run_at, _lock: lock });
         self.event(Event::RunStarted);
         self.emit("run:started", json!({ "run": self.live() }));
         self.pace();
         // A fresh look at the PATH and the folders, away from the queue.
         let (tx, fixed) = (self.tx.clone(), self.cfg.env.clone());
-        let job = self.snapshot.as_ref().is_none_or(|(t, _)| t.elapsed() > SNAPSHOT_AGE).then(|| self.scan_job());
+        let job = (!answers && self.snapshot.as_ref().is_none_or(|(t, _)| t.elapsed() > SNAPSHOT_AGE)).then(|| self.scan_job());
         tokio::spawn(async move {
             let env = async {
                 match fixed {
@@ -574,17 +607,21 @@ impl Core {
         if !agent::consent_ok(self.auto()) || r.rec.agent != self.auto().agent {
             return self.blocked(Note::NoConsent);
         }
-        let text = self.render(None);
+        let (text, session) = match &r.reply {
+            Some(a) => (a.text.clone(), Some(a.session.as_str())),
+            None => (self.render(None), None),
+        };
         let dir = match self.cfg.store.create_run(id, &text) {
             Ok(d) => d,
             Err(e) => return self.finish(Exit::Failed, None, Some(e.to_string()), None),
         };
         let prompt_file = dir.join("prompt.md");
-        let Some(l) = agent::launch(&self.settings, &self.env, &text, &prompt_file) else { return self.blocked(Note::AgentMissing) };
+        let Some(l) = agent::launch(&self.settings, &self.env, &text, &prompt_file, session) else { return self.blocked(Note::AgentMissing) };
         let output = preset(self.auto().agent).output;
         let gbs = |b: u64| format!("{:.1}", b as f64 / GB as f64).into();
         let d = self.state.last_sample;
         let spec = Spec {
+            intro: session.is_some().then(|| text.clone()),
             env: vec![
                 ("PATH".into(), self.env.path_for(&l.program)),
                 ("FREEBOARD_RUN_ID".into(), id.into()),
@@ -672,7 +709,10 @@ impl Core {
                 let extra = r.lines.len().saturating_sub(LIVE_LINES);
                 r.lines.drain(..extra);
             }
-            Out::Ended { exit, code, error } => self.finish(exit, code, error, sample),
+            Out::Ended { exit, code, error, session } => {
+                r.rec.session = session.or(r.rec.session.take());
+                self.finish(exit, code, error, sample)
+            }
         }
     }
 
@@ -688,6 +728,7 @@ impl Core {
         r.rec.ended_at = Some(watcher::now());
         (r.rec.exit, r.rec.code, r.rec.error, r.rec.categories) = (Some(exit), code, error, r.tally.get().clone());
         (r.rec.pid, r.rec.pid_started) = (None, None);
+        r.rec.last_words = r.lines.iter().rfind(|l| l.kind == LineKind::Say).map(|l| l.text.trim().chars().take(4000).collect());
         self.cfg.store.save_run(&r.rec);
         tracing::info!("run {} ended: {exit:?} after {:?}", r.rec.id, r.begun.elapsed());
         self.runs.insert(0, r.rec.clone());
@@ -725,7 +766,7 @@ impl Core {
     fn live(&self) -> Value {
         let Some(r) = &self.run else { return Value::Null };
         json!({
-            "id": r.rec.id, "agent": r.rec.agent, "agentName": r.rec.agent_name, "reason": r.rec.reason,
+            "id": r.rec.id, "agent": r.rec.agent, "agentName": r.rec.agent_name, "reason": r.rec.reason, "replyTo": r.rec.reply_to,
             "startedAt": r.rec.started_at, "freeBefore": r.rec.free_before, "limitMin": r.limit_min,
             "phase": r.phase, "categories": r.tally.get(), "lines": r.lines,
         })

@@ -9,6 +9,7 @@ export interface Commands {
   accept_yolo: [{ agent: AgentKind; flag: string }, null];
   revoke_yolo: [void, null];
   run_now: [void, string];
+  reply_run: [{ id: string; text: string }, string];
   stop_run: [void, null];
   snooze: [{ hours: number }, null];
   cancel_snooze: [void, null];

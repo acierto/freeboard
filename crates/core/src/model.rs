@@ -382,6 +382,15 @@ pub struct RunRecord {
     pub pid: Option<u32>,
     #[serde(default)]
     pub pid_started: Option<u64>,
+    /// The agent's conversation; a reply continues it.
+    #[serde(default)]
+    pub session: Option<String>,
+    /// The agent's last message: its summary, or its question.
+    #[serde(default)]
+    pub last_words: Option<String>,
+    /// The run this one answers.
+    #[serde(default)]
+    pub reply_to: Option<String>,
 }
 
 /// A v1 cleanup, shown read-only under "Before autopilot".
